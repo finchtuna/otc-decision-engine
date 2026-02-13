@@ -1,0 +1,3412 @@
+{
+  "_metadata": {
+    "database_name": "OTC Clinical Decision Engine",
+    "version": "1.1.1-corrected",
+    "source": "Handbook of Nonprescription Drugs: An Interactive Approach to Self-Care, 20th Edition (2020)",
+    "last_updated": "2026-02-12",
+    "purpose": "Structured clinical data for AI-powered OTC medication recommendation system. LLM queries this database \u2014 never generates clinical content independently.",
+    "architecture_note": "This is the SINGLE SOURCE OF TRUTH for all clinical facts. The LLM layer translates user natural language into database queries and formats responses conversationally. The LLM is NOT ALLOWED to override, embellish, or supplement clinical data from this database.",
+    "total_conditions": 37,
+    "total_categories": 12,
+    "schema_version": "1.0",
+    "schema": {
+      "condition_id": "Unique identifier (category_number.condition_number)",
+      "condition_name": "Clinical condition name",
+      "category": "Parent category grouping",
+      "chapter_reference": "Source textbook chapter",
+      "common_search_terms": "How real people describe this (for NLP matching)",
+      "triage_questions": "Questions to ask BEFORE any recommendation",
+      "exclusions_for_self_treatment": "Red flags \u2014 STOP, see a doctor",
+      "active_ingredients": "What works, mechanism, dosing, safety profile",
+      "non_drug_measures": "Non-medication approaches",
+      "overlap_warnings": "Critical combination product dangers",
+      "product_examples": "Brand name \u2192 active ingredient mapping",
+      "special_populations": "Pregnancy, pediatric, elderly, specific conditions",
+      "when_to_see_doctor_during_treatment": "Escalation triggers after starting OTC therapy",
+      "max_self_treatment_duration": "How long to try before medical referral"
+    },
+    "audit_corrections_note": "Applied high-confidence textbook-backed corrections from full audit pass (2026-02-12).",
+    "changelog": [
+      "v1.1.1: Restored Hydrocortisone 1% to Minor Burns & Sunburn (4.6) with safety caveats (not on broken skin, not acute burns, 7-day max)"
+    ]
+  },
+  "global_safety_rules": {
+    "always_collect_before_recommending": [
+      "Age (exact, especially for pediatric patients)",
+      "Known allergies to medications",
+      "Current medications (prescription AND OTC \u2014 critical for overlap detection)",
+      "Pregnancy or breastfeeding status",
+      "Major medical conditions (liver disease, kidney disease, heart disease, diabetes, high blood pressure, stomach ulcers, asthma)",
+      "Duration of symptoms",
+      "Severity of symptoms"
+    ],
+    "universal_red_flags_always_refer": [
+      "Symptoms in infant < 3 months with fever",
+      "Difficulty breathing or swallowing",
+      "Symptoms worsening despite OTC treatment at maximum duration",
+      "Signs of severe allergic reaction (swelling of face/throat, difficulty breathing, widespread hives)",
+      "Unexplained weight loss accompanying any symptom",
+      "Blood in stool, vomit, or urine",
+      "Chest pain or pressure",
+      "Sudden severe headache (worst of life)",
+      "Confusion or altered mental status",
+      "High fever (>103\u00b0F/39.4\u00b0C in adults, >100.4\u00b0F/38\u00b0C in infants <3 months)"
+    ],
+    "big_3_overlap_dangers": {
+      "acetaminophen_stacking": {
+        "danger": "Liver failure \u2014 #1 cause of acute liver failure in US is accidental acetaminophen overdose",
+        "max_daily_dose": "3000-3250 mg/day (adults)",
+        "hidden_in": [
+          "NyQuil",
+          "DayQuil",
+          "Excedrin",
+          "Theraflu",
+          "Percocet",
+          "Vicodin",
+          "Tylenol PM",
+          "Midol",
+          "Mucinex Fast-Max",
+          "Robitussin Multi-Symptom"
+        ],
+        "action": "ALWAYS check if user is taking ANY combination product before recommending acetaminophen"
+      },
+      "nsaid_stacking": {
+        "danger": "GI bleeding, kidney damage, cardiovascular events",
+        "rule": "Never combine two NSAIDs (ibuprofen + naproxen + aspirin)",
+        "hidden_in": [
+          "Advil Cold & Sinus",
+          "Aleve-D",
+          "Excedrin (aspirin)",
+          "BC Powder",
+          "Goody's"
+        ],
+        "action": "Check for any NSAID in current medications before recommending another"
+      },
+      "diphenhydramine_stacking": {
+        "danger": "Excessive sedation, confusion, falls (especially elderly), anticholinergic toxicity",
+        "hidden_in": [
+          "Benadryl",
+          "ZzzQuil",
+          "Tylenol PM",
+          "Advil PM",
+          "NyQuil",
+          "Unisom SleepGels",
+          "most PM products"
+        ],
+        "action": "Check for any sedating antihistamine in current medications"
+      }
+    },
+    "phenylephrine_advisory": {
+      "status": "FDA September 2023: Oral phenylephrine found INEFFECTIVE as decongestant at OTC doses",
+      "affected_products": [
+        "Sudafed PE",
+        "DayQuil (some formulations)",
+        "Mucinex Sinus-Max",
+        "Tylenol Sinus",
+        "many store-brand cold products"
+      ],
+      "recommendation": "Pseudoephedrine (behind pharmacy counter) is the effective alternative. Nasal spray decongestants (oxymetazoline) also effective but limited to 3 days."
+    }
+  },
+  "conditions": [
+    {
+      "condition_id": "1.1",
+      "condition_name": "Headache",
+      "category": "Pain & Fever",
+      "chapter_reference": "Chapter 5",
+      "common_search_terms": [
+        "headache",
+        "head hurts",
+        "migraine",
+        "tension headache",
+        "sinus headache",
+        "head pain",
+        "head pounding",
+        "throbbing head"
+      ],
+      "treatable_types": {
+        "tension_type": "Bilateral, pressing/tightening, mild-to-moderate, not aggravated by physical activity",
+        "diagnosed_migraine": "Unilateral, pulsating, moderate-to-severe, aggravated by activity, with nausea/vomiting or light/sound sensitivity. MUST have prior medical diagnosis before self-treating.",
+        "sinus_headache": "Frontal/facial pressure with nasal congestion/discharge"
+      },
+      "triage_questions": [
+        "Where is the pain? (one side or both sides)",
+        "How severe on a scale of 1-10?",
+        "Any nausea, vomiting, sensitivity to light or sound?",
+        "How long has it lasted?",
+        "Any recent head injury?",
+        "Any fever, stiff neck, or confusion?",
+        "What medications have you taken in the last 24 hours?",
+        "Are you pregnant or breastfeeding?",
+        "Any liver disease, kidney disease, stomach ulcers, or bleeding disorders?",
+        "Any allergies to pain medications?",
+        "How often do headaches occur?"
+      ],
+      "exclusions_for_self_treatment": [
+        "First or worst headache of life",
+        "Sudden onset thunderclap headache",
+        "Headache with fever + stiff neck (meningitis concern)",
+        "Headache with confusion, vision changes, weakness, or slurred speech (stroke concern)",
+        "Headache after head injury",
+        "Headache that wakes from sleep",
+        "Headache worsening progressively over days/weeks",
+        "Headache with unexplained weight loss",
+        "New headache onset in patient >50 years old",
+        "Chronic daily headache (\u226515 days/month for \u22653 months)",
+        "Headache unresponsive to maximum OTC therapy",
+        "Migraine without prior medical diagnosis",
+        "Pregnant with new or changed headache pattern"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Acetaminophen",
+          "brand_examples": [
+            "Tylenol"
+          ],
+          "mechanism": "Central inhibition of prostaglandin synthesis \u2014 reduces pain signaling in brain",
+          "onset_minutes": 30,
+          "duration_hours": "4-6 (6-8 extended-release)",
+          "adult_dose": "325-1000 mg every 4-6 hours",
+          "adult_max_daily": "3000-3250 mg",
+          "pediatric_dose": "10-15 mg/kg every 4-6 hours; max 5 doses/day",
+          "pediatric_min_age": "Any age (weight-based dosing)",
+          "strengths": [
+            "Safe in pregnancy (all trimesters)",
+            "No GI bleeding risk",
+            "No kidney risk at normal doses"
+          ],
+          "risks": [
+            "LIVER TOXICITY if exceeded \u2014 #1 cause acute liver failure in US",
+            "Often hidden in combination products"
+          ],
+          "contraindications": [
+            "Liver disease",
+            "Chronic alcohol use (\u22653 drinks/day)",
+            "Taking warfarin"
+          ],
+          "pregnancy_safety": "Generally considered safe all trimesters"
+        },
+        {
+          "name": "Ibuprofen",
+          "brand_examples": [
+            "Advil",
+            "Motrin"
+          ],
+          "mechanism": "NSAID \u2014 inhibits COX-1 and COX-2, reducing prostaglandins peripherally and centrally",
+          "onset_minutes": 30,
+          "duration_hours": "6-8",
+          "adult_dose": "200-400 mg every 4-6 hours",
+          "adult_max_daily": "1200 mg (OTC)",
+          "pediatric_dose": "5-10 mg/kg every 6-8 hours (liquid suspension available)",
+          "pediatric_min_age": "6 months",
+          "strengths": [
+            "Anti-inflammatory + analgesic",
+            "Preferred for pain with inflammation"
+          ],
+          "risks": [
+            "GI bleeding",
+            "Kidney impairment",
+            "Cardiovascular risk with prolonged use"
+          ],
+          "contraindications": [
+            "Stomach ulcers",
+            "Kidney disease",
+            "Heart failure",
+            "3rd trimester pregnancy",
+            "Aspirin allergy",
+            "Age <6 months"
+          ],
+          "pregnancy_safety": "Avoid in 3rd trimester; use caution in 1st and 2nd trimesters"
+        },
+        {
+          "name": "Naproxen Sodium",
+          "brand_examples": [
+            "Aleve"
+          ],
+          "mechanism": "NSAID \u2014 same as ibuprofen but longer duration",
+          "onset_minutes": 30,
+          "duration_hours": "8-12",
+          "adult_dose": "220 mg every 8-12 hours; may take 440 mg first dose",
+          "adult_max_daily": "660 mg (OTC)",
+          "pediatric_dose": "NOT approved OTC for children <12 years",
+          "pediatric_min_age": "12 years (OTC)",
+          "strengths": [
+            "Longer duration \u2014 fewer doses needed"
+          ],
+          "risks": [
+            "Same as ibuprofen"
+          ],
+          "contraindications": [
+            "Same as ibuprofen"
+          ],
+          "pregnancy_safety": "Avoid in 3rd trimester"
+        },
+        {
+          "name": "Aspirin",
+          "brand_examples": [
+            "Bayer",
+            "Bufferin",
+            "Ecotrin"
+          ],
+          "mechanism": "NSAID \u2014 irreversibly inhibits COX (unique permanent platelet effect)",
+          "adult_dose": "325-650 mg every 4 hours or 500 mg every 6 hours",
+          "adult_max_daily": "4000 mg",
+          "pediatric_dose": "DO NOT USE in children/teens <18 years",
+          "pediatric_min_age": "18 years ONLY",
+          "strengths": [
+            "Dual antiplatelet + analgesic effect"
+          ],
+          "risks": [
+            "Reye's syndrome in children/teens",
+            "GI bleeding",
+            "Aspirin-sensitive asthma"
+          ],
+          "contraindications": [
+            "Age <18 years",
+            "Active bleeding",
+            "Ulcers",
+            "Aspirin-sensitive asthma",
+            "3rd trimester pregnancy",
+            "Anticoagulant use"
+          ],
+          "pregnancy_safety": "Avoid \u2014 especially 3rd trimester"
+        }
+      ],
+      "non_drug_measures": [
+        "Rest in a quiet, dark room",
+        "Cold compress on forehead",
+        "Adequate hydration",
+        "Stress management/relaxation techniques",
+        "Regular sleep schedule",
+        "Identify and avoid triggers"
+      ],
+      "overlap_warnings": [
+        "CRITICAL: Many cold/flu products contain acetaminophen (NyQuil, DayQuil, Excedrin, Theraflu) \u2014 check ALL products before recommending additional acetaminophen",
+        "Do NOT combine two NSAIDs (e.g., ibuprofen + naproxen + aspirin)",
+        "Acetaminophen + an NSAID can be alternated safely (different mechanisms)",
+        "Caffeine combinations (Excedrin) may enhance efficacy but risk medication overuse headache if used >2-3 days/week"
+      ],
+      "max_self_treatment_duration": "10 days",
+      "when_to_see_doctor_during_treatment": [
+        "Pain not relieved after maximum recommended dose",
+        "Headache pattern changes",
+        "New symptoms develop (fever, stiff neck, vision changes)",
+        "Using OTC pain meds more than 2-3 times per week (risk of medication overuse headache)"
+      ]
+    },
+    {
+      "condition_id": "1.2",
+      "condition_name": "Fever",
+      "category": "Pain & Fever",
+      "chapter_reference": "Chapter 6",
+      "common_search_terms": [
+        "fever",
+        "temperature",
+        "hot forehead",
+        "chills",
+        "feel hot",
+        "running a temperature",
+        "child has fever",
+        "baby fever"
+      ],
+      "triage_questions": [
+        "What is the temperature reading? (and what type of thermometer)",
+        "How old is the patient?",
+        "How long has the fever lasted?",
+        "Any other symptoms (rash, stiff neck, confusion, difficulty breathing)?",
+        "Any recent travel or known sick contacts?",
+        "What medications have been taken?",
+        "Is the patient pregnant or breastfeeding?",
+        "Any underlying medical conditions?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Infant <3 months with temperature \u2265100.4\u00b0F (38\u00b0C) \u2014 EMERGENCY",
+        "Infant 3-6 months with temperature \u2265102\u00b0F (38.9\u00b0C)",
+        "Fever >103\u00b0F (39.4\u00b0C) in adults not responding to treatment",
+        "Fever with stiff neck, severe headache, confusion (meningitis concern)",
+        "Fever with rash (especially petechial/non-blanching)",
+        "Fever with difficulty breathing",
+        "Fever lasting >3 days in adults or >24 hours in children <2 years",
+        "Fever with signs of dehydration",
+        "Immunocompromised patient with any fever",
+        "Fever after recent surgery or hospitalization"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Acetaminophen",
+          "brand_examples": [
+            "Tylenol",
+            "Tylenol Children's/Infants'"
+          ],
+          "mechanism": "Acts on hypothalamic heat-regulating center to reduce fever",
+          "adult_dose": "325-1000 mg every 4-6 hours; MAX 3000-3250 mg/day",
+          "pediatric_dose": "10-15 mg/kg every 4-6 hours; max 5 doses/day",
+          "pediatric_min_age": "Weight-based dosing appropriate for all ages",
+          "notes": "First-line for fever in most populations including pregnancy"
+        },
+        {
+          "name": "Ibuprofen",
+          "brand_examples": [
+            "Advil",
+            "Motrin",
+            "Children's Advil/Motrin"
+          ],
+          "mechanism": "NSAID \u2014 inhibits prostaglandin synthesis, reducing fever set-point",
+          "adult_dose": "200-400 mg every 4-6 hours; MAX 1200 mg/day",
+          "pediatric_dose": "5-10 mg/kg every 6-8 hours",
+          "pediatric_min_age": "6 months",
+          "notes": "Can be alternated with acetaminophen for persistent fever"
+        },
+        {
+          "name": "Aspirin",
+          "mechanism": "NSAID antipyretic",
+          "notes": "DO NOT USE for fever in anyone <18 years \u2014 Reye's syndrome risk",
+          "adult_dose": "325-1000 mg every 4-6 hours as needed",
+          "adult_max_daily": "4000 mg/day",
+          "pediatric_dose": "Do not use for fever in children/teens with viral illness (Reye syndrome risk) unless directed by clinician",
+          "pediatric_min_age": "Avoid under 18 years for self-care fever treatment",
+          "contraindications": [
+            "Children/teenagers with or recovering from chickenpox or influenza-like illness (Reye syndrome risk)",
+            "Aspirin allergy or salicylate hypersensitivity",
+            "Active GI bleeding or peptic ulcer disease"
+          ],
+          "pregnancy_safety": "Avoid in pregnancy, especially third trimester"
+        }
+      ],
+      "non_drug_measures": [
+        "Light clothing and blankets",
+        "Adequate fluid intake (critical \u2014 fever increases fluid loss)",
+        "Tepid (not cold) sponge baths",
+        "Cool, comfortable room temperature",
+        "Do NOT use ice baths or rubbing alcohol baths"
+      ],
+      "overlap_warnings": [
+        "Check ALL current medications for hidden acetaminophen before dosing",
+        "Do NOT alternate acetaminophen and ibuprofen in children without clear dosing schedule \u2014 parents often lose track and overdose"
+      ],
+      "max_self_treatment_duration": "3 days adults, 24 hours children <2 years",
+      "when_to_see_doctor_during_treatment": [
+        "Fever not responding to antipyretics",
+        "Fever returning immediately after medication wears off for >3 days",
+        "New symptoms develop",
+        "Patient appears lethargic or confused",
+        "Signs of dehydration (decreased urination, dry mouth, no tears)"
+      ]
+    },
+    {
+      "condition_id": "1.3",
+      "condition_name": "Musculoskeletal Pain",
+      "category": "Pain & Fever",
+      "chapter_reference": "Chapter 7",
+      "common_search_terms": [
+        "sore muscles",
+        "back pain",
+        "muscle pain",
+        "sprain",
+        "strain",
+        "joint pain",
+        "arthritis pain",
+        "twisted ankle",
+        "pulled muscle",
+        "muscle ache",
+        "body aches",
+        "lower back pain"
+      ],
+      "triage_questions": [
+        "Where is the pain?",
+        "What caused it (injury, overuse, unknown)?",
+        "How long has it been present?",
+        "Can you bear weight on the affected area?",
+        "Any visible deformity, severe swelling, or bruising?",
+        "Any numbness, tingling, or weakness?",
+        "Have you tried any treatments already?",
+        "Any history of osteoarthritis (diagnosed by doctor)?",
+        "Current medications?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Severe pain with inability to bear weight",
+        "Visible joint deformity (possible fracture/dislocation)",
+        "Suspected grade II or III sprain (significant instability)",
+        "Pain with numbness, tingling, or weakness (nerve involvement)",
+        "Back pain with bowel/bladder dysfunction (cauda equina \u2014 EMERGENCY)",
+        "Pain after significant trauma",
+        "Pain lasting >10 days despite OTC treatment",
+        "Chronic low back pain (>3 months) \u2014 needs medical evaluation before self-treatment",
+        "Suspected infectious cause (fever + localized warmth/redness)",
+        "Pain in patient taking fluoroquinolone antibiotics (tendon rupture risk)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Ibuprofen (oral)",
+          "brand_examples": [
+            "Advil",
+            "Motrin"
+          ],
+          "notes": "First-line for acute musculoskeletal pain. NSAIDs preferred over acetaminophen for conditions with inflammation.",
+          "adult_dose": "200-400 mg every 4-6 hours; MAX 1200 mg/day",
+          "adult_max_daily": "1200 mg (OTC)"
+        },
+        {
+          "name": "Naproxen Sodium (oral)",
+          "brand_examples": [
+            "Aleve"
+          ],
+          "notes": "Longer duration, may be most effective for osteoarthritis of knee.",
+          "adult_dose": "220 mg every 8-12 hours; MAX 660 mg/day"
+        },
+        {
+          "name": "Acetaminophen (oral)",
+          "brand_examples": [
+            "Tylenol"
+          ],
+          "notes": "Second-line for musculoskeletal pain. NOT recommended as first-line for acute low back pain (no better than placebo in studies).",
+          "adult_dose": "325-1000 mg every 4-6 hours; MAX 3000-3250 mg/day"
+        },
+        {
+          "name": "Diclofenac Sodium 1% (topical NSAID)",
+          "brand_examples": [
+            "Voltaren Arthritis Pain Gel"
+          ],
+          "mechanism": "Topical NSAID \u2014 local anti-inflammatory effect with less systemic absorption",
+          "adult_dose": "Apply to affected joint 4 times daily. For lower extremities: 4g per application (max 16g/day per joint). For upper extremities: 2g per application (max 8g/day per joint).",
+          "notes": "Rx-to-OTC switch in 2020. Approved for osteoarthritis pain in hand, wrist, elbow, foot, ankle, knee. Recommended before oral NSAIDs to reduce systemic exposure. Not for use on spine.",
+          "contraindications": [
+            "Aspirin allergy",
+            "Perioperative pain in CABG surgery",
+            "Open wounds",
+            "Age <18 years"
+          ]
+        },
+        {
+          "name": "Menthol (topical counterirritant)",
+          "brand_examples": [
+            "Icy Hot",
+            "Bengay",
+            "Biofreeze",
+            "Mineral Ice"
+          ],
+          "mechanism": "Counterirritant \u2014 stimulates sensory receptors creating cooling/warming sensation that overrides pain signals",
+          "notes": "Adjunct therapy. Various concentrations (2-16%). Provides temporary relief."
+        },
+        {
+          "name": "Capsaicin (topical)",
+          "brand_examples": [
+            "Capzasin",
+            "Zostrix"
+          ],
+          "mechanism": "Depletes substance P from sensory nerve endings, reducing pain transmission",
+          "notes": "Must be used consistently 3-4 times daily for several weeks. Initial burning sensation is normal and decreases with continued use. Best for chronic arthritis pain."
+        },
+        {
+          "name": "Methyl Salicylate (topical)",
+          "brand_examples": [
+            "Bengay Ultra Strength",
+            "Salonpas"
+          ],
+          "mechanism": "Topical NSAID/counterirritant",
+          "notes": "Can cause salicylate toxicity if applied to large body areas. Do NOT use with heating pads. Do NOT combine with oral aspirin in patients on anticoagulants."
+        },
+        {
+          "name": "Lidocaine (topical)",
+          "brand_examples": [
+            "Aspercreme with Lidocaine"
+          ],
+          "mechanism": "Local anesthetic \u2014 numbs nerve endings",
+          "notes": "Available in 4% cream, patch. For localized pain relief."
+        }
+      ],
+      "non_drug_measures": [
+        "RICE therapy for acute injuries: Rest, Ice (15-20 min intervals, 3-4 times/day for first 1-3 days), Compression (elastic bandage), Elevation",
+        "Heat therapy for chronic conditions (osteoarthritis, muscle stiffness) \u2014 NOT for acute injuries in first 48-72 hours",
+        "Gentle stretching and range-of-motion exercises after acute phase",
+        "Proper warm-up before physical activity",
+        "Weight management for joint pain",
+        "Supportive footwear"
+      ],
+      "overlap_warnings": [
+        "Do not combine oral NSAIDs with topical diclofenac unless directed by healthcare provider",
+        "Methyl salicylate products can contribute to salicylate load \u2014 caution with oral aspirin",
+        "Do not use topical counterirritants with heating pads \u2014 risk of burns"
+      ],
+      "max_self_treatment_duration": "10 days for acute pain. Osteoarthritis (diagnosed) may use ongoing per label directions.",
+      "when_to_see_doctor_during_treatment": [
+        "Pain worsening despite treatment",
+        "New symptoms (numbness, tingling, weakness, swelling)",
+        "Unable to perform daily activities",
+        "Need for daily OTC analgesics for >10 days"
+      ]
+    },
+    {
+      "condition_id": "2.1",
+      "condition_name": "Common Cold",
+      "category": "Cold, Cough & Allergy",
+      "chapter_reference": "Chapter 11",
+      "common_search_terms": [
+        "cold",
+        "runny nose",
+        "stuffy nose",
+        "congestion",
+        "sneezing",
+        "sore throat",
+        "cold medicine",
+        "head cold",
+        "chest cold",
+        "nasal congestion",
+        "stopped up nose"
+      ],
+      "triage_questions": [
+        "How long have symptoms been present?",
+        "Which symptoms? (runny nose, congestion, sore throat, cough, sneezing, body aches, fever?)",
+        "Any high fever (>101.3\u00b0F/38.5\u00b0C)?",
+        "Any difficulty breathing or chest pain?",
+        "Any thick green/yellow nasal discharge lasting >10 days?",
+        "Age of patient?",
+        "Any chronic conditions (asthma, COPD, diabetes, heart disease)?",
+        "Current medications?",
+        "Pregnant or breastfeeding?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Symptoms lasting >10 days without improvement",
+        "High fever (>101.3\u00b0F) lasting >3 days",
+        "Severe sore throat with fever + no cough (possible strep \u2014 needs testing)",
+        "Difficulty breathing or wheezing",
+        "Facial pain/pressure lasting >7 days (possible sinusitis)",
+        "Thick green/yellow nasal discharge >10 days",
+        "Children <4 years \u2014 NO OTC cough/cold medicines per FDA guidance",
+        "Symptoms that worsen after initial improvement (suggests secondary bacterial infection)",
+        "Immunocompromised patients",
+        "Ear pain (possible otitis media)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Pseudoephedrine (oral decongestant)",
+          "brand_examples": [
+            "Sudafed (original)",
+            "Behind pharmacy counter"
+          ],
+          "mechanism": "Sympathomimetic \u2014 constricts nasal blood vessels, reducing swelling and congestion",
+          "adult_dose": "60 mg every 4-6 hours or 120 mg extended-release every 12 hours; MAX 240 mg/day",
+          "pediatric_dose": "Age 6-11: 30 mg every 4-6 hours; MAX 120 mg/day",
+          "pediatric_min_age": "6 years",
+          "onset_minutes": 30,
+          "duration_hours": "4-6 (immediate) or 12 (extended)",
+          "notes": "EFFECTIVE oral decongestant. Behind pharmacy counter (requires ID, purchase limits) but does NOT require prescription.",
+          "contraindications": [
+            "Hypertension (uncontrolled)",
+            "Heart disease",
+            "Diabetes",
+            "Thyroid disease",
+            "MAO inhibitor use (HYPERTENSIVE CRISIS)",
+            "Prostate enlargement (urinary retention)",
+            "Glaucoma"
+          ],
+          "pregnancy_safety": "Avoid in 1st trimester; use with caution in 2nd/3rd"
+        },
+        {
+          "name": "Phenylephrine (oral decongestant)",
+          "brand_examples": [
+            "Sudafed PE"
+          ],
+          "mechanism": "Alpha-adrenergic agonist",
+          "notes": "FDA SEPTEMBER 2023: Found INEFFECTIVE at current OTC doses. Do NOT recommend. Recommend pseudoephedrine or nasal spray decongestant instead.",
+          "effective": false
+        },
+        {
+          "name": "Oxymetazoline (nasal spray decongestant)",
+          "brand_examples": [
+            "Afrin",
+            "Zicam Nasal Spray"
+          ],
+          "mechanism": "Topical vasoconstrictor \u2014 direct action on nasal mucosa",
+          "adult_dose": "2-3 sprays per nostril every 10-12 hours",
+          "pediatric_min_age": "6 years",
+          "onset_minutes": 5,
+          "duration_hours": "12",
+          "notes": "MAXIMUM 3 DAYS USE. Rebound congestion (rhinitis medicamentosa) occurs with prolonged use. Very effective for short-term relief.",
+          "contraindications": [
+            "Use >3 days",
+            "Children <6 years"
+          ]
+        },
+        {
+          "name": "Diphenhydramine (1st-generation antihistamine)",
+          "brand_examples": [
+            "Benadryl"
+          ],
+          "mechanism": "H1 receptor antagonist \u2014 reduces runny nose and sneezing; anticholinergic drying effect",
+          "adult_dose": "25-50 mg every 4-6 hours; MAX 300 mg/day",
+          "pediatric_dose": "Age 6-11: 12.5-25 mg every 4-6 hours",
+          "notes": "Causes significant drowsiness. Drying effect may help with runny nose but can thicken secretions. Not recommended for elderly (anticholinergic effects, fall risk).",
+          "contraindications": [
+            "Glaucoma",
+            "BPH/urinary retention",
+            "Concurrent use with other sedating drugs or alcohol"
+          ]
+        },
+        {
+          "name": "Chlorpheniramine (1st-generation antihistamine)",
+          "brand_examples": [
+            "Chlor-Trimeton"
+          ],
+          "mechanism": "H1 receptor antagonist \u2014 less sedating than diphenhydramine",
+          "adult_dose": "4 mg every 4-6 hours; MAX 24 mg/day",
+          "pediatric_dose": "Age 6-11: 2 mg every 4-6 hours",
+          "notes": "Less drowsy alternative to diphenhydramine for cold symptoms"
+        },
+        {
+          "name": "Guaifenesin (expectorant)",
+          "brand_examples": [
+            "Mucinex",
+            "Robitussin Chest Congestion"
+          ],
+          "mechanism": "Increases respiratory tract fluid, reduces mucus viscosity, promotes productive cough",
+          "adult_dose": "200-400 mg every 4 hours; MAX 2400 mg/day",
+          "notes": "Drink plenty of water to maximize effectiveness. Only FDA-approved expectorant."
+        },
+        {
+          "name": "Dextromethorphan (cough suppressant)",
+          "brand_examples": [
+            "Delsym",
+            "Robitussin DM"
+          ],
+          "mechanism": "Centrally acting cough suppressant \u2014 elevates cough threshold",
+          "adult_dose": "10-20 mg every 4 hours or 30 mg every 6-8 hours; MAX 120 mg/day",
+          "pediatric_min_age": "4 years per FDA guidance (6-12 years at reduced dose per product labels)",
+          "notes": "Do NOT use in children <4 years. Risk of abuse at high doses ('robo-tripping'). Some states restrict sales to those \u226518.",
+          "contraindications": [
+            "MAO inhibitor use (serotonin syndrome risk)",
+            "Children <4 years"
+          ]
+        },
+        {
+          "name": "Zinc (lozenges/syrup)",
+          "notes": "May reduce cold duration by 1-2 days if started within 24 hours of symptom onset. Evidence is mixed. Zinc nasal products are NOT recommended (risk of permanent anosmia)."
+        },
+        {
+          "name": "Saline nasal spray/rinse",
+          "brand_examples": [
+            "Ocean Nasal Spray",
+            "NeilMed Sinus Rinse",
+            "Neti Pot"
+          ],
+          "mechanism": "Mechanical \u2014 moisturizes nasal passages, thins mucus, flushes irritants",
+          "notes": "Safe for all ages including infants. Use distilled or previously boiled water for rinses. No side effects. Can be used as often as needed."
+        }
+      ],
+      "non_drug_measures": [
+        "Rest and adequate sleep",
+        "Increased fluid intake (water, broth, warm liquids)",
+        "Honey for cough (age >1 year) \u2014 shown to be as effective as dextromethorphan",
+        "Humidifier or steam inhalation",
+        "Saline gargle for sore throat",
+        "Nasal saline irrigation"
+      ],
+      "overlap_warnings": [
+        "CRITICAL: Most multi-symptom cold products contain acetaminophen \u2014 DO NOT add Tylenol on top",
+        "Multi-symptom products often contain unnecessary ingredients \u2014 recommend single-ingredient products that match actual symptoms",
+        "NyQuil contains diphenhydramine/doxylamine \u2014 do NOT combine with Benadryl or sleep aids",
+        "DayQuil may contain phenylephrine (ineffective) \u2014 check active ingredients"
+      ],
+      "special_populations": {
+        "children_under_4": "NO OTC cough/cold medicines. Use saline drops, humidifier, honey (>1 year), fluids.",
+        "children_4_to_6": "OTC cough/cold medicines generally not effective. Discuss with pediatrician.",
+        "pregnancy": "Acetaminophen for aches/fever. Saline nasal spray for congestion. Avoid pseudoephedrine in 1st trimester. Avoid dextromethorphan in 1st trimester if possible. Honey safe.",
+        "elderly": "Avoid 1st-generation antihistamines (anticholinergic effects, fall risk, confusion). Pseudoephedrine caution with hypertension.",
+        "hypertension": "Avoid ALL oral decongestants (pseudoephedrine and phenylephrine). Use saline spray or short-term nasal decongestant spray instead.",
+        "diabetes": "Watch for sugar in liquid formulations. Pseudoephedrine may raise blood glucose."
+      },
+      "max_self_treatment_duration": "7-10 days. Colds typically resolve within 7-10 days.",
+      "when_to_see_doctor_during_treatment": [
+        "Symptoms not improving after 10 days",
+        "Symptoms worsening after initial improvement",
+        "Fever >101.3\u00b0F lasting >3 days",
+        "New ear pain or significant facial pain",
+        "Difficulty breathing"
+      ]
+    },
+    {
+      "condition_id": "2.2",
+      "condition_name": "Allergic Rhinitis",
+      "category": "Cold, Cough & Allergy",
+      "chapter_reference": "Chapter 11",
+      "common_search_terms": [
+        "allergies",
+        "hay fever",
+        "seasonal allergies",
+        "sneezing",
+        "itchy eyes",
+        "watery eyes",
+        "itchy nose",
+        "runny nose from allergies",
+        "pollen",
+        "allergy medicine"
+      ],
+      "triage_questions": [
+        "Seasonal or year-round symptoms?",
+        "Main symptoms? (sneezing, itchy/watery eyes, runny nose, congestion)",
+        "Any asthma or wheezing?",
+        "Known triggers?",
+        "Current medications?",
+        "Any nasal polyps?",
+        "Pregnant or breastfeeding?",
+        "Age?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Unilateral nasal symptoms (possible structural issue or foreign body)",
+        "Thick, discolored nasal discharge lasting >10 days (sinusitis)",
+        "Nasal polyps (needs medical management)",
+        "Symptoms not controlled by OTC therapy after adequate trial",
+        "Significant asthma exacerbation triggered by allergies"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Loratadine (2nd-generation antihistamine)",
+          "brand_examples": [
+            "Claritin"
+          ],
+          "mechanism": "Selective peripheral H1 receptor antagonist \u2014 non-sedating",
+          "adult_dose": "10 mg once daily",
+          "pediatric_dose": "Age 2-5: 5 mg once daily. Age \u22656: 10 mg once daily.",
+          "pediatric_min_age": "2 years",
+          "onset_minutes": 60,
+          "duration_hours": 24,
+          "notes": "Non-drowsy in most patients. Can be used long-term for seasonal or perennial allergies.",
+          "pregnancy_safety": "Generally considered safe (Category B)"
+        },
+        {
+          "name": "Cetirizine (2nd-generation antihistamine)",
+          "brand_examples": [
+            "Zyrtec"
+          ],
+          "mechanism": "Selective peripheral H1 receptor antagonist",
+          "adult_dose": "5-10 mg once daily",
+          "pediatric_dose": "Age 2-5: 2.5-5 mg once daily. Age \u22656: 5-10 mg once daily.",
+          "pediatric_min_age": "2 years (6 months with pediatrician guidance)",
+          "notes": "Slightly more sedating than loratadine but still considered non-drowsy. May be most potent of the 2nd-gen antihistamines."
+        },
+        {
+          "name": "Fexofenadine (2nd-generation antihistamine)",
+          "brand_examples": [
+            "Allegra"
+          ],
+          "mechanism": "Selective peripheral H1 receptor antagonist \u2014 truly non-sedating",
+          "adult_dose": "60 mg twice daily or 180 mg once daily",
+          "pediatric_dose": "Age 2-11: 30 mg twice daily. Age \u226512: adult dose.",
+          "pediatric_min_age": "2 years",
+          "notes": "Least sedating of all antihistamines. Do not take with fruit juices (reduce absorption)."
+        },
+        {
+          "name": "Fluticasone Propionate (intranasal corticosteroid)",
+          "brand_examples": [
+            "Flonase Allergy Relief"
+          ],
+          "mechanism": "Topical anti-inflammatory \u2014 reduces nasal inflammation, congestion, rhinorrhea, sneezing, itching",
+          "adult_dose": "2 sprays per nostril once daily; may reduce to 1 spray when symptoms controlled",
+          "pediatric_dose": "Age 4-11: 1 spray per nostril once daily. Age \u226512: adult dose.",
+          "pediatric_min_age": "4 years",
+          "notes": "MOST EFFECTIVE single agent for allergic rhinitis. Takes 1-2 weeks for full effect. Best used consistently during allergy season. Can start 1-2 weeks before expected season."
+        },
+        {
+          "name": "Triamcinolone Acetonide (intranasal corticosteroid)",
+          "brand_examples": [
+            "Nasacort Allergy 24HR"
+          ],
+          "mechanism": "Same as fluticasone",
+          "adult_dose": "2 sprays per nostril once daily; may reduce to 1 spray",
+          "pediatric_min_age": "2 years",
+          "notes": "Alcohol-free and scent-free formula \u2014 may be better tolerated by some patients."
+        },
+        {
+          "name": "Budesonide (intranasal corticosteroid)",
+          "brand_examples": [
+            "Rhinocort Allergy Spray"
+          ],
+          "mechanism": "Same as fluticasone",
+          "adult_dose": "1-4 sprays per nostril once daily",
+          "pediatric_min_age": "6 years",
+          "pregnancy_safety": "Preferred intranasal steroid in pregnancy (most safety data)"
+        },
+        {
+          "name": "Cromolyn Sodium (mast cell stabilizer)",
+          "brand_examples": [
+            "NasalCrom"
+          ],
+          "mechanism": "Prevents mast cell degranulation \u2014 prevents histamine release",
+          "adult_dose": "1 spray per nostril 3-4 times daily",
+          "pediatric_min_age": "2 years",
+          "notes": "Must be used BEFORE allergen exposure and consistently. Less effective than intranasal steroids but very safe. Good for known predictable exposures."
+        }
+      ],
+      "non_drug_measures": [
+        "Allergen avoidance (check pollen counts, keep windows closed, shower before bed)",
+        "Nasal saline irrigation",
+        "HEPA air filters",
+        "Hypoallergenic bedding covers",
+        "Keep indoor humidity 30-50%",
+        "Wear sunglasses outdoors to reduce eye exposure"
+      ],
+      "overlap_warnings": [
+        "Do NOT combine two oral antihistamines",
+        "Intranasal corticosteroid + oral antihistamine is an appropriate combination for moderate-severe allergies",
+        "1st-generation antihistamines (diphenhydramine) NOT recommended for allergic rhinitis \u2014 sedation without better efficacy",
+        "Oral decongestants can be added short-term for congestion but avoid long-term use"
+      ],
+      "max_self_treatment_duration": "Seasonal: entire season if well-controlled. Perennial: if symptoms controlled, ongoing use is appropriate. If not controlled after 2 weeks of optimal therapy, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Symptoms not adequately controlled with OTC therapy",
+        "Need for daily oral decongestant use",
+        "Recurrent sinus infections",
+        "Significant impact on sleep or daily activities"
+      ]
+    },
+    {
+      "condition_id": "2.3",
+      "condition_name": "Cough",
+      "category": "Cold, Cough & Allergy",
+      "chapter_reference": "Chapter 12",
+      "common_search_terms": [
+        "cough",
+        "coughing",
+        "dry cough",
+        "wet cough",
+        "chest congestion",
+        "phlegm",
+        "mucus cough",
+        "can't stop coughing",
+        "cough medicine",
+        "cough won't go away"
+      ],
+      "triage_questions": [
+        "Productive (with mucus) or dry (non-productive)?",
+        "How long has the cough been present?",
+        "Color of mucus if productive? (clear, yellow, green, brown, bloody)",
+        "Any shortness of breath or wheezing?",
+        "Any fever?",
+        "Smoker?",
+        "Any heartburn or acid reflux? (cough can be caused by GERD)",
+        "Taking an ACE inhibitor blood pressure medication? (common cause of dry cough)",
+        "Age of patient?",
+        "Current medications?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Cough >7 days without improvement",
+        "Cough producing bloody or rust-colored sputum",
+        "Cough with high fever (>101.3\u00b0F)",
+        "Cough with shortness of breath or wheezing",
+        "Cough with chest pain",
+        "Chronic cough (>3 weeks)",
+        "Cough in infant <4 years \u2014 NO OTC cough medicines",
+        "Suspected foreign body aspiration",
+        "Cough in patient with known COPD or asthma that is worsening",
+        "Smoker with change in chronic cough pattern"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Dextromethorphan (cough suppressant)",
+          "brand_examples": [
+            "Delsym",
+            "Robitussin DM",
+            "most cough suppressants"
+          ],
+          "mechanism": "Acts centrally on cough center in medulla to raise cough threshold",
+          "adult_dose": "10-20 mg every 4 hours or 30 mg every 6-8 hours; MAX 120 mg/day. Extended-release: 60 mg every 12 hours.",
+          "pediatric_dose": "Age 6-11: 5-10 mg every 4 hours or 15 mg every 6-8 hours; MAX 60 mg/day",
+          "pediatric_min_age": "4 years (FDA guidance); many labels say 6 or 12 years",
+          "notes": "For DRY, non-productive cough only. Do NOT suppress a productive cough unless it's preventing sleep.",
+          "contraindications": [
+            "MAO inhibitor use (serotonin syndrome)",
+            "Children <4 years"
+          ]
+        },
+        {
+          "name": "Guaifenesin (expectorant)",
+          "brand_examples": [
+            "Mucinex",
+            "Robitussin Chest Congestion"
+          ],
+          "mechanism": "Thins mucus by increasing respiratory tract fluid secretions",
+          "adult_dose": "200-400 mg every 4 hours; MAX 2400 mg/day. Extended-release: 600-1200 mg every 12 hours.",
+          "notes": "For PRODUCTIVE cough with thick mucus. Drink plenty of water. Only FDA-approved OTC expectorant."
+        },
+        {
+          "name": "Honey",
+          "mechanism": "Demulcent \u2014 soothes irritated throat, may have mild antimicrobial properties",
+          "notes": "Studies show honey is as effective as dextromethorphan for nighttime cough in children. 2.5-5 mL (\u00bd to 1 teaspoon) at bedtime. DO NOT USE in children <1 year (botulism risk).",
+          "pediatric_min_age": "1 year"
+        },
+        {
+          "name": "Menthol (cough drops/lozenges)",
+          "brand_examples": [
+            "Halls",
+            "Ricola",
+            "Vicks VapoDrops"
+          ],
+          "mechanism": "Activates cold receptors creating cooling sensation, may reduce cough reflex",
+          "notes": "Provides temporary relief. Low risk."
+        }
+      ],
+      "non_drug_measures": [
+        "Increase fluid intake",
+        "Humidified air (cool mist humidifier)",
+        "Honey in warm water or tea (age >1 year)",
+        "Elevate head of bed",
+        "Avoid irritants (smoke, strong odors)",
+        "Saline gargle for throat irritation"
+      ],
+      "overlap_warnings": [
+        "Many combination cold products contain dextromethorphan \u2014 do NOT add separate cough suppressant",
+        "Guaifenesin + dextromethorphan combination is common but somewhat counterintuitive (expectorant + suppressant)",
+        "Check for MAO inhibitor interactions with dextromethorphan \u2014 serotonin syndrome risk"
+      ],
+      "max_self_treatment_duration": "7 days. If cough persists beyond 7 days, worsens, or recurs, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Cough worsening despite treatment",
+        "Development of fever or blood in sputum",
+        "Shortness of breath develops",
+        "Cough lasts >7 days"
+      ]
+    },
+    {
+      "condition_id": "3.1",
+      "condition_name": "Heartburn / Acid Reflux / GERD",
+      "category": "Gastrointestinal",
+      "chapter_reference": "Chapter 13",
+      "common_search_terms": [
+        "heartburn",
+        "acid reflux",
+        "indigestion",
+        "GERD",
+        "burning in chest",
+        "stomach acid",
+        "acid stomach",
+        "sour stomach",
+        "burning after eating",
+        "antacid"
+      ],
+      "triage_questions": [
+        "How often does heartburn occur? (occasional vs 2+ times/week)",
+        "How long have symptoms been present?",
+        "Any difficulty swallowing?",
+        "Any unintentional weight loss?",
+        "Any vomiting blood or dark/tarry stools?",
+        "What triggers symptoms? (foods, lying down, bending over)",
+        "Any chest pain that could be cardiac? (radiating to arm/jaw, shortness of breath, sweating)",
+        "Current medications? (NSAIDs, aspirin, blood thinners)",
+        "Pregnant?",
+        "Age >55 with new onset symptoms?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Symptoms suggestive of cardiac origin (chest pain with exertion, radiating to arm/jaw, shortness of breath, sweating) \u2014 CALL 911",
+        "Difficulty swallowing (dysphagia) or painful swallowing",
+        "Unexplained weight loss",
+        "Vomiting blood or coffee-ground material",
+        "Black, tarry stools",
+        "Heartburn occurring >2 times/week for >2 weeks (needs medical evaluation)",
+        "Age >55 with new-onset symptoms",
+        "Symptoms not relieved after 14 days of PPI therapy",
+        "Symptoms requiring continuous treatment beyond 3 courses of PPI per year"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Calcium Carbonate (antacid)",
+          "brand_examples": [
+            "Tums",
+            "Rolaids"
+          ],
+          "mechanism": "Directly neutralizes stomach acid",
+          "adult_dose": "500-1500 mg as needed (chew tablets). MAX: varies by product, typically 7000-7500 mg/day.",
+          "onset_minutes": 5,
+          "duration_hours": "0.5-1",
+          "notes": "Fastest onset. Good for occasional, mild heartburn. Also provides calcium supplementation. May cause constipation. Can cause acid rebound with chronic use.",
+          "contraindications": [
+            "Hypercalcemia",
+            "Kidney disease",
+            "Kidney stones"
+          ]
+        },
+        {
+          "name": "Magnesium Hydroxide (antacid)",
+          "brand_examples": [
+            "Milk of Magnesia"
+          ],
+          "mechanism": "Neutralizes stomach acid",
+          "notes": "May cause diarrhea. Often combined with aluminum hydroxide (Maalox, Mylanta) to balance GI effects."
+        },
+        {
+          "name": "Aluminum Hydroxide + Magnesium Hydroxide (combination antacid)",
+          "brand_examples": [
+            "Maalox",
+            "Mylanta"
+          ],
+          "mechanism": "Neutralizes acid \u2014 aluminum causes constipation, magnesium causes diarrhea, combination balances",
+          "notes": "Good choice when neither constipation nor diarrhea is desired."
+        },
+        {
+          "name": "Famotidine (H2 Receptor Antagonist)",
+          "brand_examples": [
+            "Pepcid AC",
+            "Pepcid Complete"
+          ],
+          "mechanism": "Blocks histamine H2 receptors on parietal cells, reducing acid secretion",
+          "adult_dose": "10-20 mg 1-2 times daily (for prevention: 10-20 mg 15-60 minutes before eating)",
+          "onset_minutes": 30,
+          "duration_hours": "10-12",
+          "notes": "Good for predictable heartburn (e.g., before a trigger meal). Longer-lasting than antacids. Can be used with antacids for immediate + sustained relief.",
+          "pregnancy_safety": "Generally considered safe"
+        },
+        {
+          "name": "Omeprazole (Proton Pump Inhibitor)",
+          "brand_examples": [
+            "Prilosec OTC"
+          ],
+          "mechanism": "Irreversibly inhibits gastric H+/K+-ATPase proton pump \u2014 most potent acid suppression",
+          "adult_dose": "20 mg once daily for 14 days. Take 30 minutes before breakfast.",
+          "onset_minutes": "Full effect takes 1-4 days to build up",
+          "duration_hours": "24 (ongoing while taking)",
+          "notes": "For FREQUENT heartburn (2+ days/week). NOT for immediate relief. Must complete 14-day course. May repeat every 4 months if needed. MAX 3 courses per year before seeing doctor.",
+          "contraindications": [
+            "Should not be used for >14 days without medical supervision"
+          ]
+        },
+        {
+          "name": "Esomeprazole (Proton Pump Inhibitor)",
+          "brand_examples": [
+            "Nexium 24HR"
+          ],
+          "mechanism": "Same as omeprazole (S-isomer of omeprazole)",
+          "adult_dose": "20 mg once daily for 14 days",
+          "notes": "Same rules as omeprazole. Take 30 minutes before eating."
+        },
+        {
+          "name": "Lansoprazole (Proton Pump Inhibitor)",
+          "brand_examples": [
+            "Prevacid 24HR"
+          ],
+          "mechanism": "Same as omeprazole",
+          "adult_dose": "15 mg once daily for 14 days",
+          "notes": "Same rules as omeprazole."
+        }
+      ],
+      "non_drug_measures": [
+        "Elevate head of bed 6-8 inches (not just more pillows \u2014 elevate the bed frame)",
+        "Avoid eating within 2-3 hours of bedtime",
+        "Avoid trigger foods (citrus, tomatoes, chocolate, coffee, alcohol, spicy foods, fatty foods, mint)",
+        "Lose weight if overweight",
+        "Avoid tight-fitting clothing",
+        "Stop smoking",
+        "Eat smaller meals",
+        "Don't lie down after eating"
+      ],
+      "overlap_warnings": [
+        "PPIs may reduce absorption of certain medications (clopidogrel interaction is debated, iron, B12, calcium, magnesium with chronic use)",
+        "Antacids can reduce absorption of many medications \u2014 separate by 2 hours",
+        "Do not combine two PPIs or a PPI with an H2 blocker for OTC use"
+      ],
+      "max_self_treatment_duration": "Antacids: as needed for occasional heartburn. H2 blockers: 2 weeks. PPIs: 14 days per course, max 3 courses per year.",
+      "when_to_see_doctor_during_treatment": [
+        "Symptoms not improved after 14 days of PPI",
+        "Need for PPI more than 3 times per year",
+        "Difficulty swallowing develops",
+        "Unexplained weight loss",
+        "New chest pain, especially with exertion"
+      ]
+    },
+    {
+      "condition_id": "3.2",
+      "condition_name": "Constipation",
+      "category": "Gastrointestinal",
+      "chapter_reference": "Chapter 15",
+      "common_search_terms": [
+        "constipation",
+        "can't poop",
+        "hard stool",
+        "haven't had a bowel movement",
+        "irregular",
+        "backed up",
+        "laxative",
+        "stool softener",
+        "fiber supplement"
+      ],
+      "triage_questions": [
+        "How long has constipation been present?",
+        "Normal bowel habit pattern?",
+        "Any abdominal pain or bloating?",
+        "Any blood in stool or on toilet paper?",
+        "Any nausea or vomiting?",
+        "Recent changes in diet, activity, or medications?",
+        "Any unexplained weight loss?",
+        "Age? (new constipation in >50 years needs evaluation)",
+        "Current medications? (many drugs cause constipation: opioids, calcium channel blockers, anticholinergics, iron)",
+        "Pregnant?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Sudden change in bowel habits (especially after age 50)",
+        "Blood in stool or rectal bleeding",
+        "Severe abdominal pain or distension",
+        "Nausea and vomiting with constipation (possible obstruction)",
+        "Constipation alternating with diarrhea (possible IBS or other condition)",
+        "Unexplained weight loss",
+        "Constipation lasting >2 weeks without improvement despite treatment",
+        "Failure of OTC laxative therapy",
+        "Suspected medication-induced constipation (requires regimen adjustment)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Psyllium (bulk-forming laxative)",
+          "brand_examples": [
+            "Metamucil"
+          ],
+          "mechanism": "Absorbs water, increases stool bulk, stimulates natural peristalsis",
+          "adult_dose": "1 rounded tablespoon (approx 3.4g) in 8 oz water, 1-3 times daily",
+          "onset_hours": "12-72",
+          "notes": "FIRST-LINE therapy. Must take with adequate water (8 oz per dose minimum). Can cause bloating initially \u2014 start low, increase gradually. Also lowers cholesterol.",
+          "contraindications": [
+            "Dysphagia or esophageal strictures",
+            "Bowel obstruction"
+          ]
+        },
+        {
+          "name": "Methylcellulose (bulk-forming laxative)",
+          "brand_examples": [
+            "Citrucel"
+          ],
+          "mechanism": "Same as psyllium \u2014 absorbs water, increases stool bulk",
+          "notes": "Less gas and bloating than psyllium. Good alternative for patients who don't tolerate psyllium."
+        },
+        {
+          "name": "Docusate Sodium (stool softener)",
+          "brand_examples": [
+            "Colace"
+          ],
+          "mechanism": "Surfactant \u2014 allows water and fat to penetrate stool, softening it",
+          "adult_dose": "50-300 mg daily in divided doses",
+          "onset_hours": "24-72",
+          "notes": "Best for prevention (post-surgery, with opioid use) rather than treatment of existing constipation. Evidence for efficacy is actually weak."
+        },
+        {
+          "name": "Polyethylene Glycol 3350 (osmotic laxative)",
+          "brand_examples": [
+            "MiraLAX"
+          ],
+          "mechanism": "Osmotic \u2014 draws water into colon, softening stool and stimulating peristalsis",
+          "adult_dose": "17g (1 capful) dissolved in 4-8 oz liquid, once daily",
+          "onset_hours": "24-72",
+          "notes": "Very effective. Well-tolerated. Can be used up to 7 days without medical supervision. Tasteless and dissolves in any liquid.",
+          "pediatric_notes": "Often used in children with medical supervision for chronic constipation."
+        },
+        {
+          "name": "Magnesium Hydroxide (osmotic/saline laxative)",
+          "brand_examples": [
+            "Milk of Magnesia"
+          ],
+          "mechanism": "Osmotic \u2014 draws water into intestinal lumen",
+          "adult_dose": "30-60 mL at bedtime",
+          "onset_hours": "0.5-6",
+          "notes": "Faster onset than PEG. Use with caution in renal impairment \u2014 magnesium accumulation risk.",
+          "contraindications": [
+            "Kidney disease"
+          ]
+        },
+        {
+          "name": "Bisacodyl (stimulant laxative)",
+          "brand_examples": [
+            "Dulcolax tablets/suppositories"
+          ],
+          "mechanism": "Stimulates colonic peristalsis directly",
+          "adult_dose": "Oral: 5-15 mg once daily. Rectal: 10 mg suppository.",
+          "onset_hours": "Oral: 6-12. Rectal: 15-60 minutes.",
+          "notes": "For short-term use only. Not for daily/chronic use \u2014 can cause dependence and electrolyte imbalances. Good for acute constipation when faster relief needed."
+        },
+        {
+          "name": "Senna (stimulant laxative)",
+          "brand_examples": [
+            "Senokot",
+            "Ex-Lax"
+          ],
+          "mechanism": "Stimulates colonic peristalsis, reduces water absorption",
+          "adult_dose": "2 tablets (17.2 mg sennosides) at bedtime; MAX 4 tablets/day",
+          "onset_hours": "6-12",
+          "notes": "Same cautions as bisacodyl \u2014 short-term use only. Often used with opioid therapy to prevent opioid-induced constipation.",
+          "pregnancy_safety": "Generally considered safe in pregnancy if needed"
+        },
+        {
+          "name": "Glycerin (rectal suppository)",
+          "brand_examples": [
+            "Fleet Glycerin Suppositories"
+          ],
+          "mechanism": "Osmotic and lubricant effect, stimulates rectal contraction",
+          "onset_minutes": "15-30",
+          "notes": "Very safe. Good for pediatric use. Gentle, fast-acting."
+        }
+      ],
+      "non_drug_measures": [
+        "Increase dietary fiber (25-30g/day) \u2014 gradually to minimize bloating",
+        "Increase fluid intake (6-8 glasses water/day)",
+        "Regular physical activity",
+        "Establish regular bowel routine (same time daily, don't ignore urges)",
+        "Respond promptly to urge to defecate",
+        "High-fiber foods: fruits, vegetables, whole grains, legumes, bran"
+      ],
+      "max_self_treatment_duration": "7 days for most laxatives. Bulk-forming agents can be used long-term. If no improvement in 7 days, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "No bowel movement after 7 days of treatment",
+        "Rectal bleeding",
+        "Severe abdominal pain develops",
+        "Need for laxatives more than once per week regularly"
+      ]
+    },
+    {
+      "condition_id": "3.3",
+      "condition_name": "Diarrhea",
+      "category": "Gastrointestinal",
+      "chapter_reference": "Chapter 16",
+      "common_search_terms": [
+        "diarrhea",
+        "loose stools",
+        "watery stool",
+        "stomach bug",
+        "food poisoning",
+        "the runs",
+        "upset stomach",
+        "traveler's diarrhea"
+      ],
+      "triage_questions": [
+        "How long has diarrhea been present?",
+        "How many episodes per day?",
+        "Any blood or mucus in stool?",
+        "Any fever?",
+        "Any signs of dehydration (decreased urination, dry mouth, dizziness)?",
+        "Recent travel?",
+        "Recent antibiotic use? (possible C. difficile)",
+        "Any recent food that might be contaminated?",
+        "Age of patient?",
+        "Pregnant?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Bloody or black/tarry stools",
+        "High fever (>101.3\u00b0F/38.5\u00b0C)",
+        "Signs of dehydration (decreased urination, excessive thirst, dry skin/mouth, dizziness)",
+        "Diarrhea in infants <6 months",
+        "Diarrhea lasting >48 hours without improvement",
+        "Recent antibiotic use (C. difficile concern \u2014 do NOT use loperamide)",
+        "Severe abdominal pain",
+        "Diarrhea following recent travel to developing countries with fever (possible parasitic/bacterial infection)",
+        "Immunocompromised patient"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Loperamide",
+          "brand_examples": [
+            "Imodium A-D"
+          ],
+          "mechanism": "Opioid receptor agonist in gut wall \u2014 slows intestinal motility, increases water absorption",
+          "adult_dose": "4 mg initially, then 2 mg after each loose stool; MAX 8 mg/day (OTC) for \u22642 days",
+          "pediatric_dose": "Age 6-8 (48-59 lbs): 2 mg initially, then 1 mg after each loose stool; max 4 mg/day. Age 9-11 (60-95 lbs): 2 mg initially, then 1 mg; max 6 mg/day.",
+          "pediatric_min_age": "6 years (OTC)",
+          "notes": "Most effective OTC anti-diarrheal. Do NOT use if fever or bloody stools (may trap infectious organisms). Do NOT use with C. difficile infection. Risk of cardiac arrhythmias with excessive doses (abuse potential).",
+          "contraindications": [
+            "Bloody diarrhea",
+            "Fever >101.3\u00b0F",
+            "C. difficile infection",
+            "Acute dysentery",
+            "Age <6 years (OTC)"
+          ]
+        },
+        {
+          "name": "Bismuth Subsalicylate",
+          "brand_examples": [
+            "Pepto-Bismol",
+            "Kaopectate"
+          ],
+          "mechanism": "Anti-secretory and mild antimicrobial effects in the gut",
+          "adult_dose": "524 mg every 30-60 minutes as needed; MAX 4,192 mg/day",
+          "notes": "Also helps with nausea and upset stomach. Turns stool and tongue black (harmless). Contains salicylate \u2014 avoid in aspirin allergy, children/teens (Reye's syndrome risk), patients on anticoagulants.",
+          "contraindications": [
+            "Age <12 years",
+            "Aspirin allergy",
+            "Taking anticoagulants",
+            "Pregnant (3rd trimester)"
+          ]
+        },
+        {
+          "name": "Oral Rehydration Solutions",
+          "brand_examples": [
+            "Pedialyte",
+            "DripDrop",
+            "Ceralyte"
+          ],
+          "mechanism": "Replaces fluid and electrolytes lost through diarrhea",
+          "notes": "MOST IMPORTANT treatment component \u2014 rehydration is priority #1. Especially critical for children, elderly, and anyone with >6 loose stools/day."
+        }
+      ],
+      "non_drug_measures": [
+        "ORAL REHYDRATION is the cornerstone of treatment",
+        "Clear liquids (water, broth, electrolyte drinks) initially",
+        "BRAT diet if tolerated (bananas, rice, applesauce, toast) \u2014 though evidence is limited",
+        "Avoid dairy, fatty foods, caffeine, alcohol during acute phase",
+        "Probiotics may reduce duration by ~1 day (Lactobacillus, Saccharomyces boulardii)"
+      ],
+      "max_self_treatment_duration": "48 hours. If no improvement, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Diarrhea lasting >48 hours",
+        "Signs of dehydration developing",
+        "Blood in stool",
+        "Fever develops",
+        "Severe abdominal cramping or pain"
+      ]
+    },
+    {
+      "condition_id": "3.4",
+      "condition_name": "Nausea & Vomiting",
+      "category": "Gastrointestinal",
+      "chapter_reference": "Chapter 19",
+      "common_search_terms": [
+        "nausea",
+        "vomiting",
+        "throwing up",
+        "upset stomach",
+        "queasy",
+        "motion sickness",
+        "morning sickness",
+        "sick to my stomach",
+        "puking"
+      ],
+      "triage_questions": [
+        "How long has nausea/vomiting lasted?",
+        "Able to keep liquids down?",
+        "Any blood in vomit (red or coffee-ground appearance)?",
+        "Any fever?",
+        "Any recent head injury?",
+        "Pregnant? (morning sickness is common but severe cases need medical attention)",
+        "Motion-related?",
+        "Any abdominal pain?",
+        "Signs of dehydration?",
+        "Current medications? (many cause nausea)"
+      ],
+      "exclusions_for_self_treatment": [
+        "Blood in vomit (red or coffee-ground)",
+        "Severe dehydration",
+        "Vomiting lasting >24 hours in adults, >6 hours in children",
+        "Vomiting after head injury",
+        "Severe abdominal pain",
+        "High fever with vomiting",
+        "Pregnancy with severe/persistent vomiting (hyperemesis gravidarum)",
+        "Suspected ingestion of toxic substance"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Dimenhydrinate (motion sickness)",
+          "brand_examples": [
+            "Dramamine Original"
+          ],
+          "mechanism": "H1 antihistamine with anticholinergic properties \u2014 acts on vestibular system",
+          "adult_dose": "50-100 mg every 4-6 hours; MAX 400 mg/day",
+          "pediatric_dose": "Age 2-5: 12.5-25 mg every 6-8 hours; max 75 mg/day. Age 6-11: 25-50 mg every 6-8 hours; max 150 mg/day.",
+          "notes": "Take 30-60 minutes BEFORE travel for motion sickness. Causes drowsiness."
+        },
+        {
+          "name": "Meclizine (motion sickness)",
+          "brand_examples": [
+            "Dramamine Less Drowsy",
+            "Bonine"
+          ],
+          "mechanism": "H1 antihistamine \u2014 less sedating than dimenhydrinate",
+          "adult_dose": "25-50 mg once daily, taken 1 hour before travel",
+          "pediatric_min_age": "12 years",
+          "notes": "Preferred for adults due to less drowsiness and once-daily dosing."
+        },
+        {
+          "name": "Bismuth Subsalicylate",
+          "brand_examples": [
+            "Pepto-Bismol"
+          ],
+          "mechanism": "Coats stomach lining, reduces inflammation",
+          "notes": "For mild nausea/upset stomach. Avoid in aspirin allergy, children <12 (Reye's risk)."
+        },
+        {
+          "name": "Phosphorated Carbohydrate Solution",
+          "brand_examples": [
+            "Emetrol"
+          ],
+          "mechanism": "Concentrated sugar solution \u2014 may reduce stomach contractions by direct action on GI wall",
+          "notes": "Limited evidence. May provide temporary relief of nausea. Avoid in diabetes (high sugar content)."
+        }
+      ],
+      "non_drug_measures": [
+        "Small sips of clear liquids frequently",
+        "Ginger (ginger ale with real ginger, ginger tea, ginger candies) \u2014 evidence supports anti-nausea effect",
+        "Bland foods when able to eat (crackers, toast, rice)",
+        "Avoid strong odors",
+        "Sit upright or elevate head",
+        "Fresh air",
+        "For motion sickness: sit in front of car, look at horizon, open windows"
+      ],
+      "max_self_treatment_duration": "24 hours for vomiting. If unable to keep liquids down, seek medical attention.",
+      "when_to_see_doctor_during_treatment": [
+        "Inability to keep any liquids down for >24 hours",
+        "Signs of dehydration",
+        "Blood in vomit",
+        "Severe abdominal pain",
+        "Confusion or lethargy"
+      ]
+    },
+    {
+      "condition_id": "3.5",
+      "condition_name": "Intestinal Gas & Bloating",
+      "category": "Gastrointestinal",
+      "chapter_reference": "Chapter 14",
+      "common_search_terms": [
+        "gas",
+        "bloating",
+        "bloated",
+        "flatulence",
+        "belching",
+        "burping",
+        "gassy",
+        "stomach bloating",
+        "intestinal gas",
+        "can't pass gas"
+      ],
+      "triage_questions": [
+        "How long have symptoms been present?",
+        "Any associated abdominal pain?",
+        "Any change in bowel habits?",
+        "Any unintentional weight loss?",
+        "Lactose intolerant?",
+        "Recent dietary changes?",
+        "Any new medications?",
+        "Diabetic? (gastroparesis concern)",
+        "Age? (new symptoms after age 40 warrant evaluation)"
+      ],
+      "exclusions_for_self_treatment": [
+        "New-onset gas symptoms in patient >40 years (cancer screening needed)",
+        "Gas symptoms with unexplained weight loss",
+        "Severe or persistent abdominal pain",
+        "Gas symptoms accompanied by early satiety in diabetic patients (gastroparesis)",
+        "Symptoms persisting despite dietary modifications and OTC therapy",
+        "Change in bowel habits accompanying gas symptoms"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Simethicone (antiflatulence)",
+          "brand_examples": [
+            "Gas-X",
+            "Phazyme",
+            "Mylicon (infants)"
+          ],
+          "mechanism": "Defoaming agent \u2014 reduces surface tension of gas bubbles in GI tract, allowing them to coalesce and be expelled more easily",
+          "adult_dose": "40-125 mg after meals and at bedtime, as needed",
+          "pediatric_dose": "Age 2-12: 40-50 mg 4 times daily after meals and at bedtime. <2 years: 20 mg 4 times daily.",
+          "notes": "Very safe \u2014 not systemically absorbed. Effectiveness is questionable in clinical studies but many patients report benefit. Worth a trial.",
+          "pregnancy_safety": "Safe \u2014 not absorbed"
+        },
+        {
+          "name": "Alpha-Galactosidase (enzyme)",
+          "brand_examples": [
+            "Beano"
+          ],
+          "mechanism": "Enzyme that breaks down oligosaccharides (complex sugars in beans, vegetables) before they reach colon bacteria",
+          "adult_dose": "Take with first bite of gas-producing food",
+          "notes": "PREVENTIVE only \u2014 must be taken WITH gas-producing foods. Does not help once gas has formed."
+        },
+        {
+          "name": "Lactase (enzyme)",
+          "brand_examples": [
+            "Lactaid"
+          ],
+          "mechanism": "Enzyme that breaks down lactose (milk sugar) in people with lactose intolerance",
+          "adult_dose": "Take immediately before consuming dairy products",
+          "notes": "For lactose intolerance only. Must take WITH dairy foods. Does not help other causes of gas."
+        },
+        {
+          "name": "Activated Charcoal",
+          "brand_examples": [
+            "CharcoCaps"
+          ],
+          "mechanism": "Adsorbs gases in the GI tract",
+          "adult_dose": "500-520 mg after meals, may repeat hourly",
+          "notes": "Limited evidence. May reduce absorption of other medications \u2014 separate by 2+ hours."
+        }
+      ],
+      "non_drug_measures": [
+        "Eat and drink slowly in calm environment",
+        "Chew food thoroughly",
+        "Avoid carbonated beverages",
+        "Avoid chewing gum and sucking hard candy",
+        "Avoid gas-producing foods (beans, broccoli, cabbage, onions, whole grains \u2014 individual variation)",
+        "Eliminate artificial sweeteners (sorbitol, mannitol, xylitol)",
+        "Keep food journal to identify personal triggers",
+        "Regular exercise",
+        "Don't lie down immediately after eating",
+        "Check denture fit"
+      ],
+      "max_self_treatment_duration": "If dietary changes and OTC therapy don't help within 2-3 weeks, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Symptoms persist despite diet modification and OTC products",
+        "New onset after age 40",
+        "Accompanied by weight loss, pain, or change in bowel habits"
+      ]
+    },
+    {
+      "condition_id": "3.6",
+      "condition_name": "Hemorrhoids",
+      "category": "Gastrointestinal",
+      "chapter_reference": "Chapter 17",
+      "common_search_terms": [
+        "hemorrhoids",
+        "piles",
+        "rectal bleeding",
+        "itchy butt",
+        "rectal itching",
+        "painful bowel movement",
+        "blood on toilet paper",
+        "swollen rectum",
+        "burning rectum"
+      ],
+      "triage_questions": [
+        "Internal (painless bleeding) or external (painful swelling)?",
+        "Any bleeding? (amount, color \u2014 bright red vs dark)",
+        "Pain level?",
+        "Any lump or swelling felt?",
+        "Is the lump purple-blue? (thrombosed hemorrhoid)",
+        "How long have symptoms been present?",
+        "Constipation or straining with bowel movements?",
+        "Pregnant?",
+        "History of hemorrhoids?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Rectal bleeding without known hemorrhoid diagnosis (needs evaluation \u2014 could be cancer, fissure, polyp)",
+        "Severe pain (thrombosed hemorrhoid may need medical drainage)",
+        "Purple/blue hemorrhoid (thrombosed \u2014 may need medical treatment)",
+        "Prolapsed hemorrhoid that cannot be manually reduced",
+        "Symptoms not improving after 7 days of OTC treatment",
+        "Rectal pain with fever (possible abscess)",
+        "Change in bowel habits or unexplained weight loss",
+        "Age >50 without recent colonoscopy and new rectal bleeding",
+        "Perianal fistula or abscess suspected"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Hydrocortisone 1% (topical corticosteroid)",
+          "brand_examples": [
+            "Preparation H Anti-Itch Cream"
+          ],
+          "mechanism": "Reduces inflammation and itching",
+          "notes": "For external anal itching only. Use for \u22647 days. Prolonged use can cause skin atrophy. Can mask infection signs."
+        },
+        {
+          "name": "Pramoxine HCl 1% (topical anesthetic)",
+          "brand_examples": [
+            "Tronolane",
+            "Preparation H Maximum Strength Pain Cream"
+          ],
+          "mechanism": "Local anesthetic \u2014 numbs tissue surface to relieve pain and itching",
+          "notes": "Good for pain relief. Preferred over benzocaine (less allergenic). Can use up to 5 times daily."
+        },
+        {
+          "name": "Witch Hazel (astringent)",
+          "brand_examples": [
+            "Preparation H Medicated Wipes",
+            "Tucks Pads"
+          ],
+          "mechanism": "Astringent \u2014 causes local vasoconstriction, reduces inflammation and oozing",
+          "notes": "Very safe. Good for cleansing after bowel movements. May cause mild stinging. Available as wipes and pads."
+        },
+        {
+          "name": "Phenylephrine HCl 0.25% (vasoconstrictor)",
+          "brand_examples": [
+            "Preparation H Suppositories",
+            "Preparation H Cooling Gel"
+          ],
+          "mechanism": "Topical vasoconstrictor \u2014 temporarily shrinks swollen hemorrhoidal tissue",
+          "notes": "Provides temporary relief of swelling. Structurally related to norepinephrine."
+        },
+        {
+          "name": "Petrolatum / Mineral Oil (protectants)",
+          "brand_examples": [
+            "Preparation H Ointment"
+          ],
+          "mechanism": "Skin protectant \u2014 forms moisture barrier, reduces irritation from stool contact",
+          "notes": "Protective and soothing. Good base therapy."
+        },
+        {
+          "name": "Zinc Oxide (protectant)",
+          "mechanism": "Skin protectant with mild astringent and antiseptic properties",
+          "notes": "Provides physical barrier against irritants."
+        }
+      ],
+      "non_drug_measures": [
+        "Increase dietary fiber (25-30g/day) and fluid intake to prevent constipation and straining",
+        "Sitz baths (warm water, 10-15 minutes, 2-3 times daily) \u2014 very effective for symptom relief",
+        "Avoid straining during bowel movements",
+        "Don't sit on toilet for prolonged periods",
+        "Gentle cleaning with unscented, uncolored wipes or witch hazel pads",
+        "Respond promptly to urge to defecate",
+        "Regular exercise"
+      ],
+      "max_self_treatment_duration": "7 days. If no improvement, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Bleeding persists or increases",
+        "Pain worsens",
+        "Symptoms not improved after 7 days",
+        "New lump appears or existing lump changes"
+      ]
+    },
+    {
+      "condition_id": "4.1",
+      "condition_name": "Acne",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 38",
+      "common_search_terms": [
+        "acne",
+        "pimples",
+        "zits",
+        "breakouts",
+        "blackheads",
+        "whiteheads",
+        "acne treatment",
+        "face breaking out",
+        "skin breaking out"
+      ],
+      "triage_questions": [
+        "What type of lesions? (blackheads/whiteheads vs. red bumps vs. cysts)",
+        "Where are the breakouts? (face, chest, back)",
+        "How severe? (mild = few blackheads/whiteheads, moderate = papules/pustules, severe = cysts/nodules)",
+        "How long has acne been present?",
+        "What treatments have been tried?",
+        "Any scarring?",
+        "Current skin care routine?",
+        "Any medications? (some cause acne)",
+        "Pregnant or planning pregnancy?",
+        "Age?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Severe cystic or nodular acne (deep, painful lesions)",
+        "Acne with significant scarring",
+        "Acne not responding to 8-12 weeks of OTC treatment",
+        "Acne with psychological distress or social impairment",
+        "Suspected drug-induced acne",
+        "Pregnant or planning pregnancy (some treatments contraindicated)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Benzoyl Peroxide",
+          "brand_examples": [
+            "Neutrogena On-the-Spot",
+            "Clean & Clear Persa-Gel",
+            "PanOxyl"
+          ],
+          "mechanism": "Bactericidal \u2014 introduces oxygen into pore, killing C. acnes bacteria. Also keratolytic.",
+          "concentrations": "2.5%, 5%, 10% (gels, washes, creams)",
+          "notes": "MAINSTAY of OTC acne treatment. Higher strength = more irritation but same antibacterial effect. Start with 2.5% if skin is sensitive. Apply once daily, can increase to 2-3 times daily. Results may be seen in 5 days to 3 weeks. Maximum reduction at 8-12 weeks. BLEACHES fabric and hair. Increases sun sensitivity \u2014 use sunscreen.",
+          "adverse_effects": [
+            "Dryness",
+            "Peeling",
+            "Redness",
+            "Bleaching of clothes/towels"
+          ],
+          "test_first": "Apply sparingly to 1-2 small areas for first 3 days to check for reaction."
+        },
+        {
+          "name": "Adapalene 0.1% (topical retinoid)",
+          "brand_examples": [
+            "Differin Gel"
+          ],
+          "mechanism": "Retinoid \u2014 modulates cell differentiation, keratinization, and inflammation. Comedolytic (unclogs pores).",
+          "notes": "First prescription-strength retinoid available OTC (Rx-to-OTC switch 2016). FIRST-LINE for comedonal acne (blackheads/whiteheads). Apply thin layer to affected areas once daily at bedtime. Full results after 8-12 weeks. Acne may WORSEN initially (purging) \u2014 this is normal. Increases sun sensitivity. DISCONTINUE if pregnant or planning pregnancy.",
+          "adverse_effects": [
+            "Redness",
+            "Scaling",
+            "Dryness",
+            "Itching",
+            "Burning \u2014 usually diminish after first month"
+          ],
+          "contraindications": [
+            "Pregnancy or planning pregnancy",
+            "Allergic reaction to product"
+          ]
+        },
+        {
+          "name": "Salicylic Acid (BHA)",
+          "brand_examples": [
+            "Stridex",
+            "Neutrogena Oil-Free Acne Wash",
+            "CeraVe SA Cleanser"
+          ],
+          "concentrations": "0.5%-2%",
+          "mechanism": "Keratolytic/comedolytic \u2014 penetrates pores, dissolves dead skin cells that block follicles",
+          "notes": "Milder than benzoyl peroxide or adapalene. Good for patients who can't tolerate other agents. Apply 1-3 times daily. If dryness occurs, reduce to once daily. Lipid-soluble \u2014 can penetrate into pore.",
+          "contraindications": [
+            "Aspirin allergy (related structure)",
+            "Do not apply to large body areas (salicylate absorption)"
+          ]
+        },
+        {
+          "name": "Alpha Hydroxy Acids (AHA)",
+          "brand_examples": [
+            "Glycolic acid products"
+          ],
+          "concentrations": "4%-10% (OTC)",
+          "mechanism": "Exfoliant \u2014 removes dead skin cells from surface",
+          "notes": "Less potent than benzoyl peroxide. Option for patients who can't tolerate other agents. Increases sun sensitivity."
+        },
+        {
+          "name": "Sulfur 3%-10%",
+          "mechanism": "Keratolytic and antibacterial",
+          "notes": "Older treatment. Often combined with resorcinol. Characteristic odor. Less commonly used today."
+        }
+      ],
+      "non_drug_measures": [
+        "Wash face gently 1-2 times daily with mild cleanser \u2014 DO NOT scrub aggressively",
+        "Don't pick or pop pimples (increases scarring and infection risk)",
+        "Use non-comedogenic (won't clog pores) moisturizer and sunscreen",
+        "Avoid oil-based cosmetics and heavy products",
+        "Clean cell phones, pillowcases, and anything that touches face regularly",
+        "Shower after heavy sweating",
+        "Don't touch face frequently"
+      ],
+      "max_self_treatment_duration": "8-12 weeks for full effect of most treatments. If no improvement after 12 weeks, see dermatologist.",
+      "when_to_see_doctor_during_treatment": [
+        "No improvement after 8-12 weeks of consistent OTC treatment",
+        "Severe allergic reaction to product",
+        "Cystic acne develops",
+        "Significant scarring occurring",
+        "Acne causing emotional distress"
+      ]
+    },
+    {
+      "condition_id": "4.2",
+      "condition_name": "Fungal Skin Infections (Athlete's Foot, Jock Itch, Ringworm)",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 42",
+      "common_search_terms": [
+        "athlete's foot",
+        "jock itch",
+        "ringworm",
+        "foot fungus",
+        "itchy feet",
+        "fungal infection",
+        "tinea",
+        "cracked feet",
+        "ring shaped rash",
+        "groin itch"
+      ],
+      "treatable_types": {
+        "tinea_pedis": "Athlete's foot \u2014 itching, scaling, cracking between toes or on soles",
+        "tinea_cruris": "Jock itch \u2014 red, itchy, ring-shaped rash in groin folds",
+        "tinea_corporis": "Ringworm \u2014 circular, raised, red ring with clearing center on body skin"
+      },
+      "triage_questions": [
+        "Where is the rash?",
+        "What does it look like? (ring-shaped, scaly, blistered?)",
+        "How long has it been present?",
+        "Any previous fungal infections?",
+        "Diabetic?",
+        "Immunocompromised?",
+        "On the nails? (onychomycosis requires prescription treatment)",
+        "On the scalp? (tinea capitis requires prescription treatment)"
+      ],
+      "exclusions_for_self_treatment": [
+        "Infection on scalp (tinea capitis \u2014 requires oral prescription antifungal)",
+        "Infection on nails (onychomycosis \u2014 OTC topicals are minimally effective; needs prescription)",
+        "Widespread infection covering large body area",
+        "Infection with secondary bacterial component (pus, spreading redness, warmth, fever)",
+        "Diabetic with foot infection (high risk of complications)",
+        "Immunocompromised patient",
+        "No improvement after full course of OTC treatment",
+        "Facial involvement"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Terbinafine 1% (topical antifungal)",
+          "brand_examples": [
+            "Lamisil AT"
+          ],
+          "mechanism": "Allylamine \u2014 inhibits squalene epoxidase, disrupting fungal cell membrane synthesis",
+          "adult_dose": "Apply to affected area 1-2 times daily. Athlete's foot: 1 week (between toes) or 2 weeks (bottom/sides of foot). Jock itch/ringworm: 1 week.",
+          "notes": "FASTEST treatment. Fungicidal (kills fungi). Shortest treatment duration of all OTC antifungals. Preferred first-line for most dermatophyte infections.",
+          "pediatric_min_age": "12 years"
+        },
+        {
+          "name": "Butenafine 1% (topical antifungal)",
+          "brand_examples": [
+            "Lotrimin Ultra"
+          ],
+          "mechanism": "Benzylamine \u2014 similar to terbinafine, inhibits squalene epoxidase",
+          "adult_dose": "Apply once daily. Athlete's foot (between toes): 1 week. Athlete's foot (sole): 4 weeks. Jock itch/ringworm: 2 weeks.",
+          "notes": "Once-daily dosing. Effective but slightly longer treatment than terbinafine for some indications.",
+          "pediatric_min_age": "12 years"
+        },
+        {
+          "name": "Clotrimazole 1% (topical antifungal)",
+          "brand_examples": [
+            "Lotrimin AF",
+            "generic"
+          ],
+          "mechanism": "Azole \u2014 inhibits ergosterol synthesis in fungal cell membrane. Fungistatic.",
+          "adult_dose": "Apply twice daily. Athlete's foot: 4 weeks. Jock itch: 2 weeks. Ringworm: 4 weeks.",
+          "notes": "Effective but requires longer treatment duration. More affordable. Available in cream, solution, powder."
+        },
+        {
+          "name": "Miconazole 2% (topical antifungal)",
+          "brand_examples": [
+            "Micatin",
+            "Desenex",
+            "Zeasorb-AF"
+          ],
+          "mechanism": "Same as clotrimazole",
+          "adult_dose": "Apply twice daily. Same durations as clotrimazole.",
+          "notes": "Available in cream, spray, powder. Powder form good for moisture control."
+        },
+        {
+          "name": "Tolnaftate 1%",
+          "brand_examples": [
+            "Tinactin"
+          ],
+          "mechanism": "Thiocarbamate \u2014 disrupts fungal cell membrane",
+          "notes": "Effective for treatment and PREVENTION. Good for prevention in athletes/swimmers. Less effective than terbinafine for active infections."
+        }
+      ],
+      "non_drug_measures": [
+        "Keep affected area clean and dry",
+        "Wear breathable fabrics (cotton socks, loose-fitting underwear)",
+        "Change socks daily (twice daily if sweating)",
+        "Alternate shoes to allow drying",
+        "Wear sandals in public showers/pools",
+        "Don't share towels, clothing, or personal items",
+        "Dry feet completely after bathing, especially between toes",
+        "Antifungal powder in shoes for prevention"
+      ],
+      "max_self_treatment_duration": "Per product directions (1-4 weeks depending on agent and location). Continue for full recommended duration even if symptoms improve.",
+      "when_to_see_doctor_during_treatment": [
+        "No improvement after completing full treatment course",
+        "Infection spreading despite treatment",
+        "Signs of bacterial secondary infection (increasing redness, warmth, pus, fever)"
+      ]
+    },
+    {
+      "condition_id": "4.3",
+      "condition_name": "Atopic Dermatitis / Eczema / Dry Skin",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 33",
+      "common_search_terms": [
+        "eczema",
+        "dry skin",
+        "itchy skin",
+        "skin rash",
+        "atopic dermatitis",
+        "cracked skin",
+        "scaly skin",
+        "flaky skin",
+        "winter skin"
+      ],
+      "triage_questions": [
+        "How long has the rash/dryness been present?",
+        "Where on the body?",
+        "Any itching?",
+        "Any oozing, crusting, or signs of infection?",
+        "History of eczema, allergies, or asthma?",
+        "Any new products (soap, detergent, lotion)?",
+        "Age of patient?",
+        "Environmental factors (dry climate, winter, frequent hand washing)?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Signs of skin infection (increasing redness, warmth, pus, crusting, fever)",
+        "Widespread or severe eczema covering large body areas",
+        "Eczema not responding to OTC treatment after 7 days",
+        "Eczema interfering with sleep or daily activities",
+        "Face or eyelid involvement (use of hydrocortisone limited here)",
+        "Suspected contact allergy causing the rash"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Petrolatum (emollient/protectant)",
+          "brand_examples": [
+            "Vaseline",
+            "Aquaphor (petrolatum-based)"
+          ],
+          "mechanism": "Occlusive moisturizer \u2014 prevents transepidermal water loss, protects skin barrier",
+          "notes": "FOUNDATION of eczema/dry skin treatment. Apply liberally and frequently, especially after bathing (within 3 minutes). Most effective moisturizer. Inexpensive. Hypoallergenic."
+        },
+        {
+          "name": "Ceramide-containing moisturizers",
+          "brand_examples": [
+            "CeraVe",
+            "Eucerin"
+          ],
+          "mechanism": "Restore skin barrier by replacing natural ceramides, fatty acids, and cholesterol",
+          "notes": "Excellent for eczema. More cosmetically elegant than petrolatum."
+        },
+        {
+          "name": "Colloidal Oatmeal",
+          "brand_examples": [
+            "Aveeno",
+            "Gold Bond"
+          ],
+          "mechanism": "Skin protectant with anti-inflammatory and anti-itch properties",
+          "notes": "FDA-approved skin protectant. Available as bath treatment and lotion. Very safe for all ages."
+        },
+        {
+          "name": "Hydrocortisone 1% (topical corticosteroid)",
+          "brand_examples": [
+            "Cortaid",
+            "Cortizone-10"
+          ],
+          "mechanism": "Anti-inflammatory \u2014 reduces itching, redness, and swelling",
+          "adult_dose": "Apply thin layer to affected area 2-4 times daily",
+          "notes": "For flares of itching and inflammation only \u2014 not for daily maintenance. MAX 7 days continuous use without medical supervision. Do NOT use on face, groin, or armpits for prolonged periods (thin skin \u2014 higher absorption and atrophy risk). Do NOT use on infected skin.",
+          "contraindications": [
+            "Skin infections (fungal, bacterial, viral)",
+            "Open wounds",
+            "Prolonged use on face/groin/axillae"
+          ]
+        }
+      ],
+      "non_drug_measures": [
+        "Moisturize immediately after bathing (within 3 minutes) \u2014 'soak and seal'",
+        "Short, lukewarm (not hot) baths or showers",
+        "Use gentle, fragrance-free soap or soap-free cleanser (Cetaphil, CeraVe)",
+        "Wear soft, breathable cotton clothing",
+        "Avoid wool and rough fabrics",
+        "Use fragrance-free, dye-free laundry detergent",
+        "Humidifier in dry environments",
+        "Avoid scratching \u2014 keep nails short, cotton gloves at night for children",
+        "Identify and avoid triggers (certain foods, stress, allergens, irritants)"
+      ],
+      "max_self_treatment_duration": "Moisturization: ongoing. Hydrocortisone: 7 days. If not improved, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "No improvement after 7 days of hydrocortisone + moisturization",
+        "Signs of infection develop",
+        "Eczema spreading",
+        "Significant sleep disruption from itching",
+        "Need for prescription-strength topical steroids"
+      ]
+    },
+    {
+      "condition_id": "4.4",
+      "condition_name": "Contact Dermatitis / Poison Ivy / Poison Oak",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 35",
+      "common_search_terms": [
+        "poison ivy",
+        "poison oak",
+        "contact dermatitis",
+        "allergic rash",
+        "itchy rash from plant",
+        "rash from touching something",
+        "blistering rash",
+        "poison sumac"
+      ],
+      "triage_questions": [
+        "What did you come in contact with?",
+        "How long ago was exposure?",
+        "Where is the rash?",
+        "Any blistering?",
+        "Is it spreading?",
+        "Any swelling, especially of face or genitals?",
+        "Any difficulty breathing?",
+        "How much of the body is affected?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Rash covering >25% of body surface",
+        "Rash on face, eyes, or genitals (requires medical treatment)",
+        "Signs of infection (pus, increasing redness, fever)",
+        "Severe swelling",
+        "Difficulty breathing (possible systemic allergic reaction)",
+        "Rash not improving after 7 days of OTC treatment",
+        "Patient immunocompromised"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Hydrocortisone 1%",
+          "brand_examples": [
+            "Cortaid",
+            "Cortizone-10"
+          ],
+          "notes": "For mild cases. Apply 2-4 times daily. Minimally effective for moderate-severe poison ivy \u2014 may need prescription-strength topical or oral steroids."
+        },
+        {
+          "name": "Calamine Lotion",
+          "brand_examples": [
+            "Calamine Lotion (generic)"
+          ],
+          "mechanism": "Zinc oxide + iron oxide \u2014 astringent, protectant, cooling, drying",
+          "notes": "Classic poison ivy/oak treatment. Soothes itching and dries oozing lesions. Very safe."
+        },
+        {
+          "name": "Diphenhydramine (oral, NOT topical)",
+          "brand_examples": [
+            "Benadryl"
+          ],
+          "notes": "Oral antihistamine helps with itching and promotes sleep. Do NOT use topical diphenhydramine on poison ivy \u2014 can cause additional sensitization and allergic reaction. Causes drowsiness."
+        },
+        {
+          "name": "Colloidal Oatmeal (baths)",
+          "brand_examples": [
+            "Aveeno Soothing Bath Treatment"
+          ],
+          "notes": "Soothes itching. Safe for widespread rashes."
+        },
+        {
+          "name": "Aluminum Acetate (astringent)",
+          "brand_examples": [
+            "Burow's solution",
+            "Domeboro"
+          ],
+          "mechanism": "Astringent \u2014 dries weeping/oozing lesions",
+          "notes": "Apply as wet compress 15-30 minutes, 3-4 times daily. Good for blistering, weeping lesions."
+        }
+      ],
+      "non_drug_measures": [
+        "Wash exposed skin with soap and water within 10-15 minutes of contact (urushiol resin binds quickly)",
+        "Wash ALL clothing and objects that contacted plant",
+        "Cool compresses for itch relief",
+        "Cool baths with colloidal oatmeal",
+        "Keep nails short to prevent secondary infection from scratching",
+        "Learn to identify poison ivy/oak/sumac ('leaves of three, let it be')",
+        "Rash is NOT contagious \u2014 blister fluid does not spread the rash"
+      ],
+      "max_self_treatment_duration": "Mild cases: 7-14 days (poison ivy rash typically lasts 1-3 weeks). If worsening or severe, see doctor immediately.",
+      "when_to_see_doctor_during_treatment": [
+        "Rash on face, eyes, or genitals",
+        "Rash covers large body area",
+        "Severe swelling or blistering",
+        "Signs of infection",
+        "Not improving after 7 days"
+      ]
+    },
+    {
+      "condition_id": "4.5",
+      "condition_name": "Insect Bites & Stings",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 37",
+      "common_search_terms": [
+        "bug bite",
+        "insect bite",
+        "bee sting",
+        "wasp sting",
+        "mosquito bite",
+        "spider bite",
+        "itchy bug bite",
+        "swollen bug bite"
+      ],
+      "triage_questions": [
+        "What type of insect (if known)?",
+        "When did the bite/sting occur?",
+        "Any swelling? (localized vs widespread)",
+        "Any difficulty breathing, throat tightness, or lightheadedness? (anaphylaxis)",
+        "History of severe allergic reactions to stings?",
+        "Prescribed epinephrine auto-injector?",
+        "Any signs of infection (increasing redness, warmth, pus, red streaking)?"
+      ],
+      "exclusions_for_self_treatment": [
+        "ANY signs of anaphylaxis (difficulty breathing, throat swelling, widespread hives, dizziness, rapid heartbeat) \u2014 CALL 911, use epinephrine if available",
+        "Known severe allergy to insect stings",
+        "Signs of infection at bite site",
+        "Spider bite with expanding area of redness or necrotic center (brown recluse concern)",
+        "Tick bite in area endemic for Lyme disease (or tick embedded >24 hours)",
+        "Multiple stings (>10)",
+        "Bite/sting in mouth or throat (swelling risk)",
+        "Fever after bite"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Hydrocortisone 1%",
+          "brand_examples": [
+            "Cortaid",
+            "Cortizone-10"
+          ],
+          "notes": "Apply to bite area 2-4 times daily for itching and swelling. Most effective OTC option for inflammatory response."
+        },
+        {
+          "name": "Calamine Lotion",
+          "notes": "Soothes itching, mild cooling effect."
+        },
+        {
+          "name": "Diphenhydramine (oral)",
+          "brand_examples": [
+            "Benadryl"
+          ],
+          "notes": "For widespread itching or multiple bites. Causes drowsiness. Do NOT use topical diphenhydramine \u2014 risk of sensitization."
+        },
+        {
+          "name": "Pramoxine 1% (topical anesthetic)",
+          "brand_examples": [
+            "Sarna"
+          ],
+          "notes": "Numbs itch receptors. Good alternative to hydrocortisone."
+        }
+      ],
+      "non_drug_measures": [
+        "For bee stings: remove stinger by scraping (don't squeeze with tweezers \u2014 can inject more venom)",
+        "Clean bite area with soap and water",
+        "Cold compress for swelling (15-20 minutes on, then off)",
+        "Elevate affected area if swelling",
+        "Prevention: insect repellent (DEET, picaridin, or oil of lemon eucalyptus), protective clothing, avoid standing water, avoid bright colors/floral scents outdoors"
+      ],
+      "max_self_treatment_duration": "Most bites resolve in 7-10 days. See doctor if worsening or not improving.",
+      "when_to_see_doctor_during_treatment": [
+        "Increasing swelling, redness, or warmth (infection)",
+        "Red streaking from bite site",
+        "Fever",
+        "Bite not improving after 7 days"
+      ]
+    },
+    {
+      "condition_id": "4.6",
+      "condition_name": "Minor Burns & Sunburn",
+      "category": "Dermatological",
+      "chapter_reference": "Chapters 39, 41",
+      "common_search_terms": [
+        "sunburn",
+        "burn",
+        "burned skin",
+        "minor burn",
+        "kitchen burn",
+        "first degree burn",
+        "peeling skin from sun",
+        "sun poisoning",
+        "sunscreen"
+      ],
+      "triage_questions": [
+        "What caused the burn?",
+        "How large is the affected area?",
+        "Any blistering?",
+        "On face, hands, feet, genitals, or over joints?",
+        "Any signs of infection?",
+        "How severe is the pain?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Second-degree burns (blistering) larger than 3 inches",
+        "Any third-degree burn (charred, white, or waxy appearance)",
+        "Burns on face, hands, feet, genitals, or over major joints",
+        "Electrical or chemical burns",
+        "Burns in children <5 years (unless very minor)",
+        "Burns with signs of infection",
+        "Sunburn with fever, chills, nausea, or large blisters (sun poisoning)",
+        "Circumferential burns (around entire limb)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Aloe Vera",
+          "brand_examples": [
+            "Banana Boat Aloe Vera Gel",
+            "generic aloe"
+          ],
+          "mechanism": "Anti-inflammatory, promotes cooling and moisturizing of burned skin",
+          "notes": "Evidence supports mild benefit for first-degree burns and sunburn. Apply liberally. Keep refrigerated for additional cooling effect."
+        },
+        {
+          "name": "Lidocaine (topical)",
+          "brand_examples": [
+            "Solarcaine"
+          ],
+          "mechanism": "Local anesthetic \u2014 numbs pain",
+          "notes": "Provides temporary pain relief for sunburn. Available in spray form for painful areas."
+        },
+        {
+          "name": "Hydrocortisone 1% (topical)",
+          "brand_examples": [
+            "Cortaid",
+            "Cortizone-10"
+          ],
+          "mechanism": "Low-potency corticosteroid; reduces inflammation, redness, and itching",
+          "onset_minutes": 30,
+          "duration_hours": 6,
+          "adult_dose": "Apply thin layer to affected area 2-4 times daily",
+          "adult_max_daily": "Do not use more than 4 times daily",
+          "pediatric_dose": "Children \u22652 years: same as adult dose; <2 years: consult physician",
+          "pediatric_min_age": "2 years",
+          "strengths": [
+            "1%"
+          ],
+          "risks": [
+            "Skin thinning with prolonged use",
+            "Delayed wound healing",
+            "Rebound inflammation if stopped abruptly after extended use"
+          ],
+          "contraindications": [
+            "Do NOT apply to broken, blistered, or open skin",
+            "Do NOT apply to acute burns (wait until initial inflammation subsides)",
+            "Do NOT use on infected burns",
+            "Avoid use on face unless directed by physician"
+          ],
+          "pregnancy_safety": "Topical hydrocortisone 1% is generally considered low-risk in pregnancy; use smallest effective amount for shortest duration",
+          "notes": "For post-acute sunburn inflammation and itch relief only. NOT for initial acute burn phase. Limit use to 7 days unless directed by physician. Do not cover with occlusive dressings."
+        },
+        {
+          "name": "Ibuprofen (oral) or Acetaminophen",
+          "notes": "Oral pain relief. Ibuprofen preferred for sunburn (anti-inflammatory effect)."
+        },
+        {
+          "name": "Sunscreen (prevention)",
+          "mechanism": "UV filters \u2014 chemical (absorb UV) or physical/mineral (reflect UV: zinc oxide, titanium dioxide)",
+          "notes": "SPF 30 minimum, broad-spectrum (UVA + UVB). Apply 15-30 minutes before sun exposure. Reapply every 2 hours and after swimming/sweating. Zinc oxide and titanium dioxide are safest for sensitive skin, babies, and pregnancy."
+        }
+      ],
+      "non_drug_measures": [
+        "Cool (not cold/ice) compresses or cool bath",
+        "Moisturize with aloe or bland emollient \u2014 NOT butter, oil, or petroleum jelly on acute burns",
+        "Stay hydrated",
+        "Loose, soft clothing",
+        "Do NOT pop blisters",
+        "Protection: SPF 30+ sunscreen, protective clothing, avoid peak sun (10am-4pm), seek shade"
+      ],
+      "max_self_treatment_duration": "First-degree burns/sunburn: 3-5 days. If not improving, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Burns not healing within 2 weeks",
+        "Signs of infection (increasing pain, redness, pus, fever)",
+        "New blistering after initial assessment"
+      ]
+    },
+    {
+      "condition_id": "4.7",
+      "condition_name": "Dandruff / Seborrheic Dermatitis",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 34",
+      "common_search_terms": [
+        "dandruff",
+        "flaky scalp",
+        "itchy scalp",
+        "scalp flakes",
+        "seborrheic dermatitis",
+        "dry scalp",
+        "oily scalp flakes"
+      ],
+      "triage_questions": [
+        "How long has it been present?",
+        "Just scalp or also face/chest?",
+        "Any redness or inflammation?",
+        "Thick adherent scales or fine flakes?",
+        "Any hair loss?",
+        "What products have been tried?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Thick, silvery scales (possible psoriasis \u2014 needs diagnosis)",
+        "Hair loss associated with scaling",
+        "Scaling not responding to 2-4 weeks of medicated shampoo",
+        "Severe seborrheic dermatitis (heavy inflammation, extensive face/body involvement)",
+        "Suspected scalp infection (ringworm with patchy hair loss)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Pyrithione Zinc 1-2%",
+          "brand_examples": [
+            "Head & Shoulders",
+            "Vanicream Z-Bar"
+          ],
+          "mechanism": "Cytostatic \u2014 reduces Malassezia yeast replication and scalp cell turnover",
+          "notes": "First-line OTC treatment. Leave on scalp 3-5 minutes before rinsing. Use daily for 1 week, then 2-3 times/week for maintenance."
+        },
+        {
+          "name": "Selenium Sulfide 1%",
+          "brand_examples": [
+            "Selsun Blue",
+            "Head & Shoulders Clinical Strength"
+          ],
+          "mechanism": "Antifungal and cytostatic \u2014 reduces Malassezia and scalp cell turnover",
+          "notes": "Leave on 3-5 minutes. Rinse thoroughly 2-3 times (can discolor light/gray hair if residue left). May cause hair dryness."
+        },
+        {
+          "name": "Ketoconazole 1%",
+          "brand_examples": [
+            "Nizoral A-D"
+          ],
+          "mechanism": "Azole antifungal \u2014 directly kills Malassezia fungus",
+          "notes": "Very effective. Use twice weekly initially, then once weekly for maintenance. Leave on 3-5 minutes."
+        },
+        {
+          "name": "Coal Tar",
+          "brand_examples": [
+            "Neutrogena T/Gel",
+            "Denorex"
+          ],
+          "mechanism": "Anti-proliferative and anti-inflammatory \u2014 slows rapid skin cell growth",
+          "notes": "Older treatment but effective. Has strong odor and can stain light hair. May increase photosensitivity. Effective for both dandruff and psoriasis."
+        },
+        {
+          "name": "Salicylic Acid 3%",
+          "brand_examples": [
+            "Neutrogena T/Sal"
+          ],
+          "mechanism": "Keratolytic \u2014 loosens and removes scales",
+          "notes": "Good for heavy scaling. Often used in combination with other active ingredients."
+        }
+      ],
+      "non_drug_measures": [
+        "Regular shampooing (daily or every other day if mild)",
+        "Leave medicated shampoo on scalp for 3-5 minutes (contact time is key)",
+        "Manage stress (exacerbates symptoms)",
+        "Avoid harsh surfactants (sodium lauryl sulfate)"
+      ],
+      "max_self_treatment_duration": "4 weeks of consistent use. If no improvement, try different active ingredient. If still no improvement, see dermatologist.",
+      "when_to_see_doctor_during_treatment": [
+        "No improvement after 4 weeks with medicated shampoo",
+        "Severe scaling, redness, or inflammation",
+        "Hair loss",
+        "Spreading to face or body significantly"
+      ]
+    },
+    {
+      "condition_id": "4.8",
+      "condition_name": "Warts",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 43",
+      "common_search_terms": [
+        "wart",
+        "plantar wart",
+        "wart on hand",
+        "wart on foot",
+        "wart removal",
+        "verruca"
+      ],
+      "triage_questions": [
+        "Where is the wart?",
+        "How many warts?",
+        "How long has it been present?",
+        "On hands or feet? (treatable OTC)",
+        "On face, genitals, or around nails? (needs medical treatment)",
+        "Diabetic?",
+        "Immunocompromised?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Warts on face, mucous membranes, or genitals",
+        "Warts around nails",
+        "Diabetic patient (foot warts \u2014 infection risk)",
+        "Immunocompromised patient",
+        "Multiple warts (more than a few)",
+        "Wart on mole or birthmark",
+        "Uncertain if lesion is actually a wart (could be skin cancer)",
+        "Wart not responding to 12 weeks of OTC treatment"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Salicylic Acid 17% (liquid/gel)",
+          "brand_examples": [
+            "Compound W Liquid",
+            "Dr. Scholl's Clear Away Liquid"
+          ],
+          "mechanism": "Keratolytic \u2014 dissolves wart tissue layer by layer",
+          "notes": "Apply daily after soaking wart in warm water for 5 minutes. Peel dead tissue before reapplication. Treatment takes 6-12 weeks. Protect surrounding skin with petroleum jelly."
+        },
+        {
+          "name": "Salicylic Acid 40% (plaster/pad)",
+          "brand_examples": [
+            "Dr. Scholl's Clear Away Plantar Wart Remover",
+            "Compound W Pads"
+          ],
+          "mechanism": "Same as liquid \u2014 higher concentration for plantar warts",
+          "notes": "Cut pad to size of wart. Apply and leave on for 48 hours. Replace with new pad. Continue until wart resolves (may take weeks)."
+        },
+        {
+          "name": "OTC Cryotherapy",
+          "brand_examples": [
+            "Compound W Freeze Off",
+            "Dr. Scholl's Freeze Away"
+          ],
+          "mechanism": "Dimethyl ether/propane mixture freezes wart tissue (not as cold as liquid nitrogen used by doctors)",
+          "notes": "Apply per directions (10-40 seconds depending on product and wart size). Wart should fall off in 10-14 days. May need repeat treatment. Not as effective as physician-administered liquid nitrogen."
+        }
+      ],
+      "non_drug_measures": [
+        "Don't pick or scratch warts (spreads virus)",
+        "Keep warts covered to prevent spreading",
+        "Don't share towels, razors, or personal items",
+        "Wear sandals in public showers/pool areas",
+        "Change socks daily",
+        "Many warts resolve spontaneously within 2 years (especially in children)"
+      ],
+      "max_self_treatment_duration": "12 weeks. If no response, see dermatologist.",
+      "when_to_see_doctor_during_treatment": [
+        "Wart not responding after 12 weeks",
+        "Painful wart on foot affecting walking",
+        "Signs of infection",
+        "Wart changing in appearance (color, shape \u2014 may not be a wart)"
+      ]
+    },
+    {
+      "condition_id": "4.9",
+      "condition_name": "Diaper Dermatitis",
+      "category": "Dermatological",
+      "chapter_reference": "Chapter 36",
+      "common_search_terms": [
+        "diaper rash",
+        "baby rash",
+        "red diaper area",
+        "infant rash"
+      ],
+      "triage_questions": [
+        "How long has the rash been present?",
+        "Bright red with satellite lesions? (possible yeast \u2014 Candida)",
+        "Beefy red in skin folds? (Candida)",
+        "Just on skin contact areas or in folds too?",
+        "Any blisters, ulcers, or bleeding?",
+        "Any fever?",
+        "Recent antibiotic use? (increases Candida risk)"
+      ],
+      "exclusions_for_self_treatment": [
+        "Suspected Candida infection (bright red with satellite lesions, in skin folds)",
+        "Rash lasting >7 days without improvement",
+        "Blisters, open sores, or bleeding",
+        "Fever with rash",
+        "Rash spreading beyond diaper area",
+        "Suspected Candida infection (bright red with satellite lesions, in skin folds) ? REFER (do not self-treat with OTC antifungals in diaper area)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Zinc Oxide (skin protectant)",
+          "brand_examples": [
+            "Desitin (original and maximum strength)",
+            "Boudreaux's Butt Paste"
+          ],
+          "mechanism": "Physical barrier \u2014 protects skin from moisture and irritants",
+          "notes": "First-line treatment and prevention. Apply thick layer at every diaper change. Maximum strength (40%) for more severe rash."
+        },
+        {
+          "name": "Petrolatum",
+          "brand_examples": [
+            "Vaseline",
+            "A+D Ointment"
+          ],
+          "mechanism": "Occlusive barrier \u2014 protects against moisture",
+          "notes": "Good for prevention and mild rash. Often combined with zinc oxide."
+        },
+        {
+          "name": "Dimethicone",
+          "brand_examples": [
+            "Some diaper cream formulations"
+          ],
+          "mechanism": "Silicone-based skin protectant",
+          "notes": "Alternative barrier agent."
+        }
+      ],
+      "non_drug_measures": [
+        "Change diapers frequently (as soon as wet or soiled)",
+        "Gentle cleaning with warm water (avoid wipes with alcohol/fragrance during flare)",
+        "Allow air-drying time without diaper (diaper-free time)",
+        "Use absorbent disposable diapers",
+        "Apply barrier cream at every diaper change for prevention",
+        "Avoid tight-fitting diapers",
+        "Avoid harsh soaps"
+      ],
+      "max_self_treatment_duration": "7 days. If not improving, see pediatrician.",
+      "when_to_see_doctor_during_treatment": [
+        "Rash not improving after 7 days of barrier treatment",
+        "Suspected yeast infection (satellite lesions)",
+        "Open sores, blisters, or bleeding",
+        "Fever"
+      ]
+    },
+    {
+      "condition_id": "5.1",
+      "condition_name": "Insomnia (Occasional Sleeplessness)",
+      "category": "Sleep",
+      "chapter_reference": "Chapter 46",
+      "common_search_terms": [
+        "can't sleep",
+        "insomnia",
+        "trouble sleeping",
+        "sleep aid",
+        "sleepless",
+        "waking up at night",
+        "falling asleep",
+        "not sleeping well"
+      ],
+      "triage_questions": [
+        "How long has sleep difficulty lasted?",
+        "Trouble falling asleep, staying asleep, or both?",
+        "Any identifiable cause? (stress, travel, schedule change, pain)",
+        "Daytime sleepiness or impairment?",
+        "Any snoring, gasping, or witnessed breathing pauses during sleep? (sleep apnea)",
+        "Current medications? (many cause insomnia)",
+        "Caffeine, alcohol, or stimulant use?",
+        "Any depression or anxiety?",
+        "Age?",
+        "Any history of substance abuse?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Insomnia lasting >2 weeks",
+        "Suspected sleep apnea (snoring, gasping, daytime sleepiness, obesity)",
+        "Insomnia associated with depression, anxiety, or other psychiatric conditions",
+        "Insomnia due to chronic pain (treat underlying cause)",
+        "Need for nightly sleep aid",
+        "Patient already taking other CNS depressants",
+        "Elderly patients (OTC sleep aids have high risk of adverse effects)",
+        "Children <12 years should be referred (OTC antihistamine sleep aids not indicated)",
+        "Pregnant or breastfeeding patients should be referred before self-treatment",
+        "If symptoms do not improve within 10 days, seek medical evaluation"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Diphenhydramine (sleep aid)",
+          "brand_examples": [
+            "ZzzQuil",
+            "Unisom SleepGels",
+            "Benadryl",
+            "Tylenol PM (combo with acetaminophen)"
+          ],
+          "mechanism": "H1 antihistamine \u2014 sedation is side effect used therapeutically for sleep",
+          "adult_dose": "25-50 mg at bedtime",
+          "onset_minutes": 30,
+          "duration_hours": "6-8",
+          "notes": "Tolerance develops quickly (within 3-5 days of nightly use). NOT for long-term use. Causes morning drowsiness ('hangover'). Anticholinergic effects: dry mouth, urinary retention, constipation, blurred vision. AVOID in elderly \u2014 listed on Beers Criteria (fall risk, confusion, delirium). AVOID with alcohol.",
+          "contraindications": [
+            "BPH/urinary retention",
+            "Glaucoma",
+            "Concurrent sedating drugs",
+            "Elderly patients (Beers Criteria)",
+            "Age <12 years for sleep indication"
+          ],
+          "adult_max_daily": "50 mg nightly"
+        },
+        {
+          "name": "Doxylamine (sleep aid)",
+          "brand_examples": [
+            "Unisom SleepTabs"
+          ],
+          "mechanism": "Same as diphenhydramine \u2014 H1 antihistamine with sedating properties",
+          "adult_dose": "25 mg at bedtime",
+          "notes": "May be slightly more sedating than diphenhydramine. Same cautions and contraindications. Same tolerance development.",
+          "pregnancy_safety": "Use in pregnancy for insomnia is not established in chapter context; refer pregnant patients before use",
+          "contraindications": [
+            "Age <12 years for insomnia indication"
+          ]
+        },
+        {
+          "name": "Melatonin (dietary supplement \u2014 not FDA-regulated as drug)",
+          "brand_examples": [
+            "Natrol",
+            "Nature Made"
+          ],
+          "mechanism": "Hormone that regulates sleep-wake cycle \u2014 does not induce sleep, helps reset circadian rhythm",
+          "adult_dose": "0.5-5 mg at bedtime (start low \u2014 more is NOT better)",
+          "notes": "Best for circadian rhythm issues (jet lag, shift work, delayed sleep phase). NOT a traditional sleep aid \u2014 doesn't cause drowsiness like antihistamines. Takes several days to adjust sleep cycle. Not FDA-regulated \u2014 quality varies by manufacturer. Generally safe short-term."
+        }
+      ],
+      "non_drug_measures": [
+        "Consistent sleep and wake times (even weekends)",
+        "Dark, cool, quiet bedroom",
+        "No screens 1 hour before bed (blue light suppresses melatonin)",
+        "Avoid caffeine after noon",
+        "Avoid alcohol near bedtime (disrupts sleep architecture)",
+        "Regular exercise (but not within 3 hours of bedtime)",
+        "Relaxation techniques (deep breathing, progressive muscle relaxation, meditation)",
+        "No clock-watching",
+        "Use bed only for sleep and intimacy",
+        "If unable to sleep after 20 minutes, get up and do something quiet, return when sleepy"
+      ],
+      "overlap_warnings": [
+        "CRITICAL: Diphenhydramine is in many PM products (Tylenol PM, Advil PM, NyQuil) \u2014 do NOT combine with sleep aids",
+        "Do NOT combine OTC sleep aids with alcohol, opioids, benzodiazepines, or other CNS depressants",
+        "Melatonin may interact with blood thinners, diabetes medications, and immunosuppressants"
+      ],
+      "max_self_treatment_duration": "7-10 nights maximum for OTC antihistamine sleep aids. If insomnia persists beyond 2 weeks, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Insomnia lasting >2 weeks",
+        "Need for nightly sleep aid to function",
+        "Daytime impairment despite treatment",
+        "Symptoms of depression or anxiety",
+        "Suspected sleep apnea"
+      ]
+    },
+    {
+      "condition_id": "6.1",
+      "condition_name": "Dry Eye",
+      "category": "Eye Care",
+      "chapter_reference": "Chapter 28",
+      "common_search_terms": [
+        "dry eyes",
+        "eye drops",
+        "itchy eyes",
+        "burning eyes",
+        "gritty feeling in eyes",
+        "watery eyes",
+        "tired eyes",
+        "computer eye strain",
+        "artificial tears"
+      ],
+      "triage_questions": [
+        "How long have symptoms been present?",
+        "Which symptoms? (dryness, grittiness, burning, watering, blurred vision)",
+        "Worse with computer use, reading, or wind?",
+        "Any eye pain, sudden vision change, or light sensitivity?",
+        "Contact lens wearer?",
+        "Any medical conditions (autoimmune \u2014 Sj\u00f6gren's, rheumatoid arthritis)?",
+        "Current medications? (antihistamines, antidepressants, diuretics can cause dry eye)"
+      ],
+      "exclusions_for_self_treatment": [
+        "Eye pain (not just discomfort)",
+        "Sudden vision change or vision loss",
+        "Sensitivity to light (photophobia)",
+        "Recent eye surgery or injury",
+        "Suspected eye infection (discharge, crusting, redness)",
+        "Moderate to severe dry eye not responding to artificial tears",
+        "Contact lens\u2013related symptoms not resolving with lens removal"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Artificial Tears (various)",
+          "brand_examples": [
+            "Systane",
+            "Refresh Tears",
+            "TheraTears",
+            "GenTeal",
+            "Blink Tears"
+          ],
+          "mechanism": "Lubricant \u2014 supplements natural tear film, reduces friction and evaporation",
+          "notes": "First-line treatment. Use as needed \u2014 typically 1-2 drops, 4-6 times daily. Preservative-free formulations (single-use vials) recommended for >4 times daily use or for contact lens wearers. More viscous drops (gel drops) provide longer relief but may blur vision temporarily.",
+          "key_ingredients": {
+            "low_viscosity": "Polyvinyl alcohol, povidone \u2014 for mild dry eye",
+            "medium_viscosity": "Carboxymethylcellulose (CMC), hydroxypropyl methylcellulose (HPMC) \u2014 moderate dry eye",
+            "high_viscosity": "Carbomer gels \u2014 more severe dry eye, nighttime use"
+          }
+        },
+        {
+          "name": "Ophthalmic Ointments",
+          "brand_examples": [
+            "Refresh PM",
+            "Systane Nighttime"
+          ],
+          "mechanism": "Occlusive lubricant \u2014 longer contact time, greater moisture retention",
+          "notes": "Best for nighttime use \u2014 WILL blur vision. Apply small ribbon to inside of lower lid at bedtime."
+        }
+      ],
+      "non_drug_measures": [
+        "Blink frequently, especially during computer/screen use (20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds)",
+        "Humidifier in dry environments",
+        "Position workstation away from heating/AC vents",
+        "Wear wraparound sunglasses in wind",
+        "Stay hydrated",
+        "Omega-3 fatty acid supplements may help (flaxseed oil, fish oil)",
+        "Warm compresses for lid hygiene",
+        "Avoid prolonged contact lens wear"
+      ],
+      "max_self_treatment_duration": "Artificial tears can be used ongoing. If symptoms not adequately controlled or worsening, see eye care professional.",
+      "when_to_see_doctor_during_treatment": [
+        "Symptoms worsening despite artificial tears",
+        "Eye pain develops",
+        "Vision changes",
+        "Need for very frequent artificial tear use (>6-8 times daily)",
+        "Suspected infection"
+      ]
+    },
+    {
+      "condition_id": "6.2",
+      "condition_name": "Allergic Conjunctivitis (Eye Allergies)",
+      "category": "Eye Care",
+      "chapter_reference": "Chapter 28",
+      "common_search_terms": [
+        "itchy eyes",
+        "red eyes from allergies",
+        "watery eyes allergies",
+        "pink eye from allergies",
+        "eye allergy",
+        "pollen eyes",
+        "allergic eyes"
+      ],
+      "triage_questions": [
+        "Is ITCHING the main symptom? (hallmark of allergic conjunctivitis)",
+        "Seasonal or year-round?",
+        "Both eyes affected?",
+        "Any discharge? (watery = allergic; thick/yellow-green = possible infection)",
+        "Any pain or vision changes?",
+        "Contact lens wearer?",
+        "Known allergies?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Eye pain",
+        "Vision changes",
+        "Thick, purulent (yellow/green) discharge (bacterial infection \u2014 NOT allergic)",
+        "One eye only with discharge (likely infection, not allergy)",
+        "Contact lens wearer with red eye and discharge (risk of serious keratitis)",
+        "Symptoms not resolving after 72 hours of treatment",
+        "Glaucoma (decongestant eye drops contraindicated)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Ketotifen 0.025% (antihistamine/mast cell stabilizer eye drops)",
+          "brand_examples": [
+            "Zaditor",
+            "Alaway"
+          ],
+          "mechanism": "Dual action \u2014 blocks H1 histamine receptors AND stabilizes mast cells to prevent further histamine release",
+          "adult_dose": "1 drop in affected eye(s) twice daily (every 8-12 hours)",
+          "pediatric_min_age": "3 years",
+          "notes": "BEST first-line OTC option. Treats AND prevents symptoms. Very safe for long-term use. Remove contact lenses before use, wait 10 minutes before reinserting."
+        },
+        {
+          "name": "Olopatadine (antihistamine/mast cell stabilizer eye drops)",
+          "brand_examples": [
+            "Pataday Once Daily Relief (0.2%)",
+            "Pataday Twice Daily Relief (0.1%)"
+          ],
+          "mechanism": "Same dual mechanism as ketotifen",
+          "pediatric_min_age": "2 years",
+          "notes": "Once-daily formulation available (0.2%). Very effective."
+        },
+        {
+          "name": "Naphazoline (ophthalmic decongestant)",
+          "brand_examples": [
+            "Clear Eyes",
+            "Naphcon"
+          ],
+          "mechanism": "Alpha-adrenergic agonist \u2014 constricts conjunctival blood vessels, reducing redness",
+          "notes": "For redness ONLY. Does NOT treat itching or underlying allergic response. MAX 3 days \u2014 rebound redness with prolonged use. NOT recommended as sole therapy. Not for glaucoma patients."
+        },
+        {
+          "name": "Artificial Tears",
+          "notes": "Refrigerated artificial tears can wash out allergens and soothe eyes. Good adjunct therapy."
+        }
+      ],
+      "non_drug_measures": [
+        "Cool compresses over closed eyes 3-4 times daily",
+        "Avoid rubbing eyes (worsens symptoms and can cause corneal damage)",
+        "Remove contact lenses until symptoms resolve",
+        "Shower/bathe before bed to remove allergens from hair and skin",
+        "Keep windows closed during high pollen days",
+        "Sunglasses outdoors",
+        "HEPA air filter in bedroom"
+      ],
+      "max_self_treatment_duration": "Antihistamine/mast cell stabilizer drops can be used throughout allergy season. Decongestant drops MAX 3 days.",
+      "when_to_see_doctor_during_treatment": [
+        "Symptoms not improved after 72 hours of antihistamine drops",
+        "Eye pain or vision changes develop",
+        "Thick discharge develops (possible infection)",
+        "Symptoms are year-round and significantly impacting quality of life"
+      ]
+    },
+    {
+      "condition_id": "7.1",
+      "condition_name": "Earwax Buildup",
+      "category": "Ear Care",
+      "chapter_reference": "Chapter 30",
+      "common_search_terms": [
+        "earwax",
+        "ear wax",
+        "clogged ear",
+        "ear blocked",
+        "can't hear well",
+        "ear cleaning",
+        "ear feels full"
+      ],
+      "triage_questions": [
+        "Hearing decreased?",
+        "Any ear pain?",
+        "Any ear discharge or bleeding?",
+        "History of ear surgery or tubes?",
+        "Any suspected perforated eardrum?",
+        "Dizziness?",
+        "Age?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Ear pain (possible infection \u2014 not just wax)",
+        "Ear discharge (blood, pus, fluid)",
+        "History of ear surgery or ear tubes",
+        "Suspected perforated eardrum",
+        "Dizziness associated with ear symptoms",
+        "Age <12 years (use only under medical guidance)",
+        "Symptoms not resolved after 4 days of treatment",
+        "Hearing loss not improved after wax removal"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Carbamide Peroxide 6.5% in Anhydrous Glycerin",
+          "brand_examples": [
+            "Debrox",
+            "Murine Ear Wax Removal"
+          ],
+          "mechanism": "Releases oxygen slowly \u2014 mechanically loosens cerumen. Glycerin softens and penetrates wax.",
+          "adult_dose": "5-10 drops in affected ear twice daily for up to 4 days. Keep solution in ear for several minutes.",
+          "pediatric_min_age": "12 years (younger with medical guidance)",
+          "notes": "Only FDA-approved OTC cerumenolytic. Follow with gentle warm water irrigation using bulb syringe if needed."
+        }
+      ],
+      "non_drug_measures": [
+        "DO NOT use cotton swabs (Q-tips) inside ear canal \u2014 pushes wax deeper and can damage eardrum",
+        "DO NOT use ear candles (no evidence of efficacy, risk of burns and ear canal damage)",
+        "Gentle warm water irrigation with bulb syringe after using softening drops",
+        "Some earwax is NORMAL and protective \u2014 only treat if symptomatic",
+        "If asymptomatic, no treatment needed"
+      ],
+      "max_self_treatment_duration": "4 days. If symptoms persist, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Pain or bleeding during treatment",
+        "Hearing not improved after completing treatment",
+        "Dizziness develops",
+        "Symptoms persist after 4 days"
+      ]
+    },
+    {
+      "condition_id": "7.2",
+      "condition_name": "Swimmer's Ear Prevention",
+      "category": "Ear Care",
+      "chapter_reference": "Chapter 30",
+      "common_search_terms": [
+        "swimmer's ear",
+        "ear water",
+        "water in ear",
+        "ear infection swimming",
+        "ear drops swimming"
+      ],
+      "triage_questions": [
+        "Ear pain? (if yes \u2014 already infected, needs medical treatment)",
+        "Is this for prevention or treatment?",
+        "Frequent swimming?",
+        "Any ear discharge?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Ear pain (active otitis externa needs prescription treatment \u2014 see doctor)",
+        "Ear discharge",
+        "Perforated eardrum",
+        "Ear tubes in place"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Isopropyl Alcohol 95% in Anhydrous Glycerin 5%",
+          "brand_examples": [
+            "Swim-EAR"
+          ],
+          "mechanism": "Alcohol evaporates water from ear canal; glycerin protects skin",
+          "notes": "For PREVENTION only \u2014 use after swimming or bathing. Not for treatment of active infection. 4-5 drops in each ear after water exposure."
+        }
+      ],
+      "non_drug_measures": [
+        "Tilt head and gently pull earlobe to drain water after swimming",
+        "Use blow dryer on low heat held at arm's length to dry ear canal",
+        "Wear earplugs while swimming",
+        "Do NOT insert objects into ear canal"
+      ],
+      "max_self_treatment_duration": "Preventive use: as needed. If ear pain develops, see doctor \u2014 OTC drops will NOT treat active swimmer's ear.",
+      "when_to_see_doctor_during_treatment": [
+        "Ear pain develops (needs prescription antibiotic drops)",
+        "Ear discharge",
+        "Hearing changes"
+      ]
+    },
+    {
+      "condition_id": "8.1",
+      "condition_name": "Oral Pain \u2014 Canker Sores / Toothache / Cold Sores",
+      "category": "Oral Health",
+      "chapter_reference": "Chapter 32",
+      "common_search_terms": [
+        "canker sore",
+        "mouth ulcer",
+        "cold sore",
+        "fever blister",
+        "toothache",
+        "tooth pain",
+        "mouth pain",
+        "sore in mouth",
+        "lip blister"
+      ],
+      "treatable_conditions": {
+        "canker_sores": "Painful small ulcers INSIDE mouth on soft tissue (NOT on gums or lips). Not contagious. Recurrent aphthous stomatitis.",
+        "cold_sores": "Painful blisters/ulcers on OUTSIDE of lips or at lip border. Caused by herpes simplex virus (HSV-1). Contagious.",
+        "minor_toothache": "Tooth pain from sensitivity, minor cavity, or irritation. TEMPORARY relief only \u2014 dental visit needed.",
+        "teething_pain": "Infant 4-7 months: drooling, fussiness, gum swelling."
+      },
+      "exclusions_for_self_treatment": [
+        "Canker sore lasting >14 days",
+        "Sore that is growing rapidly or very large (>1 cm)",
+        "White or red patches that don't heal (possible oral cancer)",
+        "Severe toothache (likely needs dental treatment \u2014 abscess, cavity)",
+        "Facial swelling with tooth pain (possible dental abscess \u2014 URGENT)",
+        "Fever with mouth sores",
+        "Mouth sores in immunocompromised patient",
+        "First cold sore episode (may need antiviral prescription)",
+        "Cold sores near eyes (medical emergency \u2014 ocular herpes)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Benzocaine 5-20% (topical oral anesthetic)",
+          "brand_examples": [
+            "Orajel",
+            "Anbesol",
+            "Orabase"
+          ],
+          "mechanism": "Local anesthetic \u2014 numbs pain receptors in oral mucosa",
+          "adult_dose": "Apply to affected area up to 4 times daily",
+          "notes": "Provides temporary relief (15-30 minutes). DO NOT use in children <2 years \u2014 risk of methemoglobinemia (FDA warning). Do NOT exceed recommended dose.",
+          "contraindications": [
+            "Children <2 years",
+            "Known allergy to 'caine' anesthetics"
+          ]
+        },
+        {
+          "name": "Docosanol 10% (cold sore antiviral)",
+          "brand_examples": [
+            "Abreva"
+          ],
+          "mechanism": "Prevents viral entry into healthy cells \u2014 blocks fusion of HSV envelope with cell membrane",
+          "adult_dose": "Apply 5 times daily at first sign of tingling/burning until healed",
+          "notes": "MOST EFFECTIVE when started at first prodromal symptom (tingling, itching, burning before blister appears). May shorten outbreak by ~1 day. Only FDA-approved non-prescription antiviral for cold sores.",
+          "pediatric_min_age": "12 years"
+        },
+        {
+          "name": "Hydrogen Peroxide (mouth rinse)",
+          "brand_examples": [
+            "Orajel Antiseptic Mouth Sore Rinse"
+          ],
+          "mechanism": "Oxidizing agent \u2014 cleanses wound and provides mild antimicrobial effect",
+          "notes": "For canker sores. Dilute 1:1 with water and rinse 2-4 times daily. Do not swallow."
+        },
+        {
+          "name": "Oral Pain Relievers (systemic)",
+          "notes": "Ibuprofen or acetaminophen for dental/mouth pain. Ibuprofen preferred for dental pain (anti-inflammatory)."
+        }
+      ],
+      "non_drug_measures": [
+        "Canker sores: Avoid spicy, acidic, or rough foods. Rinse with salt water (\u00bd tsp salt in 8 oz warm water).",
+        "Cold sores: Avoid touching/picking. Keep lips moisturized. Avoid sun exposure (trigger). Cold sore is contagious \u2014 avoid kissing, sharing utensils until healed.",
+        "Toothache: Floss gently to remove any food debris. See dentist as soon as possible.",
+        "Teething: Cool (not frozen) teething ring. Gentle gum massage with clean finger."
+      ],
+      "max_self_treatment_duration": "Canker sores: 7-10 days (should heal within 10-14 days naturally). Cold sores: Until healed (7-10 days typically). Toothache: Temporary only \u2014 see dentist ASAP.",
+      "when_to_see_doctor_during_treatment": [
+        "Canker sore not healed after 14 days",
+        "Cold sore near eyes",
+        "Increasing pain or swelling",
+        "Fever",
+        "Difficulty eating or drinking due to pain"
+      ]
+    },
+    {
+      "condition_id": "9.1",
+      "condition_name": "Vaginal Yeast Infection",
+      "category": "Women's Health",
+      "chapter_reference": "Chapter 8",
+      "common_search_terms": [
+        "yeast infection",
+        "vaginal itching",
+        "vaginal discharge",
+        "candida",
+        "vaginal burning",
+        "cottage cheese discharge"
+      ],
+      "triage_questions": [
+        "Is this a RECURRENT infection (has happened before and was diagnosed by doctor)?",
+        "Main symptoms? (itching, thick white discharge, burning)",
+        "Any unusual odor? (fishy odor suggests bacterial vaginosis, NOT yeast \u2014 needs different treatment)",
+        "Any fever or pelvic pain?",
+        "Pregnant?",
+        "Under 12 years old?",
+        "Had 4+ yeast infections in past year?",
+        "Diabetic?",
+        "Taking antibiotics recently?"
+      ],
+      "exclusions_for_self_treatment": [
+        "First-ever suspected yeast infection (needs diagnosis \u2014 could be something else)",
+        "Foul-smelling discharge (likely bacterial vaginosis, not yeast)",
+        "Fever, chills, nausea, vomiting, or lower abdominal pain (possible PID \u2014 needs medical evaluation)",
+        "Bloody vaginal discharge (not menstrual)",
+        "Age <12 years",
+        "Pregnant (see doctor for treatment guidance)",
+        "4+ infections in past year (recurrent VVC \u2014 needs evaluation for underlying causes including diabetes, HIV)",
+        "Symptoms not resolving after completing OTC treatment",
+        "STI exposure concern"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Miconazole (vaginal antifungal)",
+          "brand_examples": [
+            "Monistat 1 (1200mg suppository)",
+            "Monistat 3 (200mg suppository or 4% cream)",
+            "Monistat 7 (100mg suppository or 2% cream)"
+          ],
+          "mechanism": "Azole antifungal \u2014 disrupts fungal cell membrane by inhibiting ergosterol synthesis",
+          "notes": "Available in 1-day, 3-day, and 7-day regimens. Longer courses may be better tolerated (less local irritation per dose). External cream can be applied to vulva for itching. Apply at bedtime for best retention."
+        },
+        {
+          "name": "Clotrimazole (vaginal antifungal)",
+          "brand_examples": [
+            "Gyne-Lotrimin 3 (2% cream)",
+            "Gyne-Lotrimin 7 (1% cream or 100mg tablets)"
+          ],
+          "mechanism": "Same as miconazole",
+          "notes": "3-day and 7-day regimens available."
+        },
+        {
+          "name": "Tioconazole (vaginal antifungal)",
+          "brand_examples": [
+            "Vagistat-1 (6.5% ointment)"
+          ],
+          "mechanism": "Same as miconazole",
+          "notes": "Single-dose treatment. Convenient but may cause more local irritation than multi-day regimens."
+        }
+      ],
+      "non_drug_measures": [
+        "Wear breathable cotton underwear",
+        "Avoid douching (disrupts normal vaginal flora)",
+        "Avoid scented products in vaginal area",
+        "Yogurt with live cultures may help prevent recurrence",
+        "Change out of wet swimsuits/workout clothes promptly",
+        "Front-to-back wiping"
+      ],
+      "max_self_treatment_duration": "Per product regimen (1, 3, or 7 days). If symptoms don't resolve within 3 days of starting treatment, or completely by end of treatment course, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Symptoms not improving after 3 days of treatment",
+        "Symptoms recurring within 2 months",
+        "Fever or pelvic pain develops",
+        "New partner or STI concern"
+      ]
+    },
+    {
+      "condition_id": "10.1",
+      "condition_name": "Minor Wound Care",
+      "category": "First Aid",
+      "chapter_reference": "Chapter 41",
+      "common_search_terms": [
+        "cut",
+        "scrape",
+        "wound",
+        "scratch",
+        "skin cut",
+        "bleeding cut",
+        "wound care",
+        "first aid",
+        "antibiotic ointment",
+        "bandage"
+      ],
+      "triage_questions": [
+        "How deep is the wound?",
+        "Is bleeding controlled with pressure?",
+        "Any foreign material in wound?",
+        "When was last tetanus shot?",
+        "How did injury occur? (clean knife vs. rusty nail vs. animal bite)",
+        "Any signs of infection (increasing redness, warmth, swelling, pus, red streaking)?",
+        "Diabetic or immunocompromised?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Deep wound (may need stitches if edges don't close together)",
+        "Wound that won't stop bleeding after 10 minutes of direct pressure",
+        "Wound caused by animal or human bite",
+        "Wound with embedded object or debris that can't be removed",
+        "Puncture wound from dirty/rusty object (tetanus risk)",
+        "Signs of infection",
+        "Wound on face (scarring concern \u2014 may need professional closure)",
+        "Diabetic or immunocompromised patient with wound"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Bacitracin (topical antibiotic)",
+          "brand_examples": [
+            "Bacitracin Ointment"
+          ],
+          "mechanism": "Antibiotic \u2014 prevents bacterial infection of wound",
+          "notes": "Apply thin layer 1-3 times daily. Low allergy risk. Good first choice."
+        },
+        {
+          "name": "Neomycin/Polymyxin B/Bacitracin (triple antibiotic)",
+          "brand_examples": [
+            "Neosporin"
+          ],
+          "mechanism": "Triple antibiotic \u2014 broader spectrum wound protection",
+          "notes": "Higher rate of allergic contact dermatitis than bacitracin alone due to neomycin. If rash develops around wound, switch to bacitracin only."
+        },
+        {
+          "name": "Petrolatum",
+          "brand_examples": [
+            "Vaseline"
+          ],
+          "notes": "Studies show plain petrolatum is nearly as effective as antibiotic ointment for minor wound healing. Keeps wound moist (promotes healing) without antibiotic resistance concerns."
+        },
+        {
+          "name": "Hydrogen Peroxide 3%",
+          "notes": "For initial wound cleaning ONLY \u2014 brief rinse to remove debris. Do NOT use repeatedly on healing wounds \u2014 damages healthy tissue and slows healing."
+        },
+        {
+          "name": "Povidone-Iodine (Betadine)",
+          "notes": "Broad-spectrum antiseptic for initial wound cleaning. Should be diluted. Do not use repeatedly on healing wounds."
+        }
+      ],
+      "non_drug_measures": [
+        "STOP bleeding: Apply direct pressure with clean cloth for 10 minutes",
+        "CLEAN wound: Rinse thoroughly with clean running water. Remove visible debris.",
+        "PROTECT: Apply antibiotic ointment or petrolatum, cover with adhesive bandage or sterile gauze",
+        "MAINTAIN: Change bandage daily and when wet/dirty",
+        "Keep wound moist (ointment under bandage) \u2014 heals faster than dry wounds",
+        "Watch for signs of infection: increasing pain, redness spreading from wound, warmth, swelling, pus, red streaks, fever"
+      ],
+      "max_self_treatment_duration": "Minor wounds should show improvement within 2-3 days and be well on way to healing by 7-10 days. If not, see doctor.",
+      "when_to_see_doctor_during_treatment": [
+        "Signs of infection (redness spreading, pus, fever, red streaking)",
+        "Wound not healing after 7-10 days",
+        "Wound reopening",
+        "Tetanus concern (dirty wound, unknown immunization status)"
+      ]
+    },
+    {
+      "condition_id": "11.1",
+      "condition_name": "Smoking Cessation",
+      "category": "Tobacco Cessation",
+      "chapter_reference": "Chapter 47",
+      "common_search_terms": [
+        "quit smoking",
+        "stop smoking",
+        "nicotine patch",
+        "nicotine gum",
+        "quit vaping",
+        "smoking cessation",
+        "nicotine replacement"
+      ],
+      "triage_questions": [
+        "How many cigarettes per day?",
+        "How soon after waking is first cigarette? (\u226430 min = higher dependence \u2192 4mg products; >30 min = 2mg products)",
+        "Previous quit attempts?",
+        "Any cardiovascular disease?",
+        "Pregnant or breastfeeding?",
+        "Adolescent (<18 years)?",
+        "Current medications?",
+        "Using other tobacco/nicotine products?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Adolescents <18 years (limited evidence for NRT; should consult provider)",
+        "Pregnant or breastfeeding (NRT may be appropriate but should be guided by physician \u2014 benefits vs. risks)",
+        "Recent cardiovascular event (MI, unstable angina) \u2014 NRT under medical supervision only",
+        "Concurrent use of prescription cessation medications (bupropion, varenicline)",
+        "Allergy to adhesives (patch)",
+        "TMJ disorder (gum)"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Nicotine Polacrilex Gum",
+          "brand_examples": [
+            "Nicorette"
+          ],
+          "strengths": "2 mg, 4 mg",
+          "mechanism": "Delivers nicotine through buccal mucosa \u2014 reduces withdrawal symptoms and cravings",
+          "dosing": {
+            "strength_selection": "First cigarette \u226430 min after waking \u2192 4mg. First cigarette >30 min after waking \u2192 2mg.",
+            "schedule": "Weeks 1-6: 1 piece every 1-2 hours. Weeks 7-9: 1 piece every 2-4 hours. Weeks 10-12: 1 piece every 4-8 hours.",
+            "max_daily": "24 pieces/day",
+            "total_duration": "12 weeks"
+          },
+          "technique": "CHEW AND PARK method: Chew slowly until peppery taste or tingling \u2192 park between cheek and gum \u2192 when taste fades, chew again \u2192 repeat for ~30 minutes per piece",
+          "important_rules": [
+            "No eating or drinking (except water) 15 minutes before or during use \u2014 acidic beverages reduce absorption",
+            "Use on SCHEDULE (not as-needed) for first 6 weeks \u2014 minimum 9 pieces/day",
+            "Do NOT chew rapidly like regular gum \u2014 causes nausea and hiccups"
+          ],
+          "contraindications": [
+            "Active TMJ disorder",
+            "Poor dentition/dental work"
+          ],
+          "adult_dose": "Weeks 1-6: 1 piece every 1-2 hours while awake; Weeks 7-9: every 2-4 hours; Weeks 10-12: every 4-8 hours (2 mg or 4 mg based on time to first cigarette)",
+          "adult_max_daily": "24 pieces/day"
+        },
+        {
+          "name": "Nicotine Polacrilex Lozenge",
+          "brand_examples": [
+            "Nicorette Lozenge",
+            "Nicorette Mini Lozenge"
+          ],
+          "strengths": "2 mg, 4 mg",
+          "mechanism": "Same as gum \u2014 buccal absorption",
+          "dosing": {
+            "strength_selection": "Same as gum (based on TTFC)",
+            "schedule": "Same as gum",
+            "max_daily": "20 lozenges/day (max 5 in 6 hours)",
+            "total_duration": "12 weeks"
+          },
+          "technique": "Place in mouth, allow to dissolve slowly (20-30 min for standard, 10 min for mini). Rotate position in mouth. Do NOT chew or swallow.",
+          "notes": "Delivers ~25% more nicotine than equivalent gum dose. Mini lozenge is more discreet. Same dietary restrictions as gum.",
+          "adult_dose": "Weeks 1-6: 1 lozenge every 1-2 hours; Weeks 7-9: every 2-4 hours; Weeks 10-12: every 4-8 hours",
+          "adult_max_daily": "20 lozenges/day (and no more than 5 in 6 hours)"
+        },
+        {
+          "name": "Nicotine Transdermal Patch",
+          "brand_examples": [
+            "NicoDerm CQ",
+            "Habitrol (generic)"
+          ],
+          "strengths": "7 mg, 14 mg, 21 mg (24-hour patches)",
+          "mechanism": "Continuous low-level nicotine delivery through skin over 24 hours",
+          "dosing": {
+            "heavy_smokers": ">10 cigarettes/day: 21mg \u00d7 4-6 weeks \u2192 14mg \u00d7 2 weeks \u2192 7mg \u00d7 2 weeks",
+            "light_smokers": "\u226410 cigarettes/day: 14mg \u00d7 6 weeks \u2192 7mg \u00d7 2 weeks",
+            "total_duration": "8-10 weeks"
+          },
+          "application_rules": [
+            "Apply to clean, dry, hairless area on upper body or arm",
+            "Rotate application site \u2014 don't reuse same site for 1 week",
+            "Press firmly for 10 seconds",
+            "Remove before MRI (metallic backing \u2014 burn risk)",
+            "If vivid dreams/insomnia: remove patch at bedtime, apply new one on waking"
+          ],
+          "notes": "Easiest to use \u2014 set and forget. Can be combined with gum or lozenge for breakthrough cravings (combination NRT is more effective than single agent).",
+          "adult_dose": "If >10 cigarettes/day: 21 mg/day x 4-6 weeks, then 14 mg/day x 2 weeks, then 7 mg/day x 2 weeks. If ?10 cigarettes/day: 14 mg/day x 6 weeks, then 7 mg/day x 2 weeks.",
+          "adult_max_daily": "1 patch/day (strength per step-down schedule)"
+        }
+      ],
+      "non_drug_measures": [
+        "Set a quit date within the next month",
+        "Tell family/friends for support",
+        "Remove cigarettes, ashtrays, lighters from home/car",
+        "Identify triggers and plan alternatives",
+        "Consider quitline: 1-800-QUIT-NOW (free coaching)",
+        "Smokefree.gov resources and apps",
+        "Combination of NRT + counseling is more effective than either alone"
+      ],
+      "overlap_warnings": [
+        "Do NOT smoke while using NRT \u2014 nicotine toxicity risk (nausea, dizziness, rapid heartbeat)",
+        "NRT can be combined with other NRT forms (e.g., patch + gum for breakthrough cravings) \u2014 this is evidence-based and more effective",
+        "Smoking interacts with many medications \u2014 dose adjustments may be needed after quitting (theophylline, clozapine, olanzapine, insulin)"
+      ],
+      "max_self_treatment_duration": "12 weeks per course. If still smoking, consult healthcare provider about prescription options (varenicline, bupropion). Longer NRT use is safer than returning to smoking.",
+      "when_to_see_doctor_during_treatment": [
+        "Unable to quit with OTC NRT after 12 weeks",
+        "Severe withdrawal symptoms",
+        "Depression or anxiety developing",
+        "Significant weight gain concern",
+        "Want to discuss prescription options"
+      ]
+    },
+    {
+      "condition_id": "12.1",
+      "condition_name": "Hair Loss (Androgenetic Alopecia)",
+      "category": "Hair & Scalp",
+      "chapter_reference": "Chapter 45",
+      "common_search_terms": [
+        "hair loss",
+        "thinning hair",
+        "balding",
+        "losing hair",
+        "bald spot",
+        "receding hairline",
+        "hair regrowth",
+        "minoxidil"
+      ],
+      "triage_questions": [
+        "Gradual or sudden hair loss?",
+        "Pattern? (diffuse thinning, receding hairline, patches)",
+        "Family history of hair loss?",
+        "Any scalp itching, scaling, or redness?",
+        "Recent stress, illness, or surgery?",
+        "Recent medication changes?",
+        "Thyroid problems?",
+        "Pregnant or postpartum?",
+        "Pulling hair (trichotillomania)?"
+      ],
+      "exclusions_for_self_treatment": [
+        "Sudden patchy hair loss (alopecia areata \u2014 needs medical evaluation)",
+        "Hair loss with scalp inflammation, scarring, or scaling (possible fungal infection, lupus, etc.)",
+        "Hair loss following illness, surgery, or medication change (telogen effluvium \u2014 temporary, but evaluate)",
+        "Suspected thyroid-related hair loss",
+        "Hair loss in women under 18",
+        "Complete hair loss (alopecia totalis)",
+        "Hair loss with other systemic symptoms"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Minoxidil Topical Solution 2% (for women) and 5% (for men)",
+          "brand_examples": [
+            "Rogaine (men's 5%, women's 2%)",
+            "Rogaine Foam 5%"
+          ],
+          "mechanism": "Vasodilator \u2014 stimulates hair follicles, prolongs anagen (growth) phase. Exact mechanism not fully understood; may also stimulate prostaglandin synthesis and promote hair growth.",
+          "adult_dose": "Solution: 1 mL twice daily to DRY scalp. Foam: half capful twice daily to dry scalp.",
+          "notes": "Results take 4-6 months to become visible. Must use continuously \u2014 hair loss resumes if stopped. Works best for vertex (top of head) thinning and in earlier stages of loss. Up to 40% of men and 60% of women may see benefit. Initial increased shedding in first 2-4 weeks is NORMAL (old hairs making way for new growth).",
+          "application_instructions": [
+            "Apply to clean, dry scalp (not wet hair)",
+            "Allow to dry completely before styling \u2014 can stain fabrics",
+            "Wash hands after application",
+            "Do not use near eyes",
+            "Do not use blow dryer to speed drying (reduces effectiveness)"
+          ],
+          "adverse_effects": [
+            "Scalp irritation/dryness",
+            "Unwanted facial hair (especially in women \u2014 can occur from accidental spread)",
+            "Headache",
+            "Lightheadedness (rare)"
+          ],
+          "contraindications": [
+            "Pregnant or breastfeeding",
+            "Under 18 years",
+            "Unexplained hair loss",
+            "Scalp inflammation or infection"
+          ]
+        }
+      ],
+      "non_drug_measures": [
+        "Gentle hair care \u2014 avoid tight hairstyles, heat styling, harsh chemicals",
+        "Balanced diet with adequate protein, iron, and vitamins",
+        "Manage stress",
+        "Handle hair gently when wet (most fragile state)",
+        "Realistic expectations \u2014 minoxidil slows loss and may regrow some hair but won't restore full head of hair",
+        "Consider acceptance \u2014 hair loss is cosmetic, not medical"
+      ],
+      "max_self_treatment_duration": "4-6 months minimum trial before determining effectiveness. Continuous use needed to maintain results.",
+      "when_to_see_doctor_during_treatment": [
+        "No improvement after 6+ months of consistent use",
+        "Rapid or worsening hair loss despite treatment",
+        "Scalp irritation or allergic reaction",
+        "Interested in prescription options (finasteride for men, spironolactone for women)"
+      ]
+    },
+    {
+      "condition_id": "12.2",
+      "condition_name": "Minor Foot Disorders (Corns, Calluses, Ingrown Toenails)",
+      "category": "Foot Care",
+      "chapter_reference": "Chapter 44",
+      "common_search_terms": [
+        "corn on foot",
+        "callus",
+        "ingrown toenail",
+        "hard skin on foot",
+        "foot pain",
+        "toe pain",
+        "thick skin foot"
+      ],
+      "triage_questions": [
+        "What exactly is the problem? (hard skin, toe pain, nail growing into skin)",
+        "Diabetic?",
+        "Any circulatory problems (peripheral vascular disease)?",
+        "Any neuropathy (reduced sensation in feet)?",
+        "Any signs of infection (redness, swelling, pus, warmth)?"
+      ],
+      "exclusions_for_self_treatment": [
+        "DIABETIC patients \u2014 ALL foot problems require professional care (high risk of complications)",
+        "Peripheral vascular disease",
+        "Peripheral neuropathy (can't feel injuries)",
+        "Signs of infection at corn/callus/ingrown nail site",
+        "Ingrown toenail with significant swelling, pus, or pain (needs professional treatment)",
+        "Corn or callus on a mole or lesion"
+      ],
+      "active_ingredients": [
+        {
+          "name": "Salicylic Acid 12-40% (for corns and calluses)",
+          "brand_examples": [
+            "Dr. Scholl's Corn Removers",
+            "Compound W (for warts)",
+            "Freezone"
+          ],
+          "mechanism": "Keratolytic \u2014 dissolves thickened skin",
+          "notes": "Apply only to corn/callus \u2014 protect surrounding skin with petroleum jelly. Soak foot in warm water 5 minutes first. Use for up to 14 days. NOT for diabetics, patients with poor circulation, or on irritated/infected skin."
+        },
+        {
+          "name": "Padding/Cushioning",
+          "brand_examples": [
+            "Dr. Scholl's moleskin",
+            "foam toe sleeves"
+          ],
+          "notes": "Non-medicated padding reduces friction and pressure \u2014 often sufficient without medication."
+        }
+      ],
+      "non_drug_measures": [
+        "Proper-fitting shoes (most corns/calluses from ill-fitting footwear)",
+        "Soak feet in warm water, then gently file with pumice stone",
+        "Moisturize feet (except between toes)",
+        "Wear cotton socks",
+        "For ingrown toenails: soak in warm water, gently lift nail edge with cotton, cut nails straight across (not rounded)",
+        "Orthotic inserts for pressure redistribution"
+      ],
+      "max_self_treatment_duration": "14 days for salicylic acid products. If no improvement, see podiatrist.",
+      "when_to_see_doctor_during_treatment": [
+        "Signs of infection",
+        "Increasing pain",
+        "No improvement after 14 days",
+        "Diabetic patient (should not self-treat in the first place)"
+      ]
+    }
+  ]
+}

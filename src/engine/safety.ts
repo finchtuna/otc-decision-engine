@@ -1,13 +1,25 @@
 /**
  * Safety Rules
  *
- * Global safety checks that run at recommendation time (Correction #4).
+ * Global safety checks that run at recommendation time.
  * Enforces invariants that must NEVER be violated.
  */
 
-import type { GlobalSafetyRules, Ingredient } from "../types/database";
-import type { PatientIntake } from "../types/intake";
-import type { SafetyFlag } from "../types/recommendation";
+import type { GlobalSafetyRules, Ingredient } from "../types/database.js";
+import type { PatientIntake } from "../types/intake.js";
+import type { SafetyFlag } from "../types/recommendation.js";
+
+/** Cough/cold ingredient names for FDA under-4 ban */
+const COUGH_COLD_INGREDIENTS = [
+  "dextromethorphan",
+  "guaifenesin",
+  "pseudoephedrine",
+  "phenylephrine",
+  "chlorpheniramine",
+  "brompheniramine",
+  "diphenhydramine",
+  "doxylamine",
+];
 
 /**
  * Run all global safety checks on recommended ingredients.
@@ -20,37 +32,68 @@ export function checkSafetyRules(
 ): SafetyFlag[] {
   const flags: SafetyFlag[] = [];
 
-  // TODO: Check each safety rule
-  // 1. Phenylephrine advisory
-  // 2. Aspirin under-18 (Reye's — should be caught by filter, but double-check)
-  // 3. Cough/cold under-4 (FDA — should be caught by filter, but double-check)
-  // 4. Beers Criteria for 65+ (diphenhydramine, doxylamine)
+  const phenFlag = checkPhenylephrine(
+    recommendedIngredients,
+    safetyRules.phenylephrine_advisory
+  );
+  if (phenFlag) flags.push(phenFlag);
+
+  const reyesFlag = checkReyesSyndrome(recommendedIngredients, intake);
+  if (reyesFlag) flags.push(reyesFlag);
+
+  const fdaFlag = checkFDACoughColdBan(recommendedIngredients, intake);
+  if (fdaFlag) flags.push(fdaFlag);
+
+  const beersFlag = checkBeersCriteria(recommendedIngredients, intake);
+  if (beersFlag) flags.push(beersFlag);
 
   return flags;
 }
 
 /**
- * Check if any recommended ingredient is an oral phenylephrine product.
- * If so, flag as ineffective per FDA advisory (Correction #4).
+ * Check if any recommended ingredient is oral phenylephrine.
+ * If so, flag as ineffective per FDA advisory.
  */
 export function checkPhenylephrine(
   ingredients: Ingredient[],
-  advisory: GlobalSafetyRules["phenylephrine_advisory"]
+  _advisory: GlobalSafetyRules["phenylephrine_advisory"]
 ): SafetyFlag | null {
-  // TODO: Match ingredient names against affected_products
-  throw new Error("Not implemented");
+  const match = ingredients.find(
+    (i) => i.name.toLowerCase() === "phenylephrine"
+  );
+  if (match) {
+    return {
+      type: "phenylephrine_ineffective",
+      ingredientName: match.name,
+      message:
+        "FDA September 2023: Oral phenylephrine found INEFFECTIVE as decongestant at OTC doses. Consider pseudoephedrine (behind pharmacy counter) or nasal spray decongestants instead.",
+    };
+  }
+  return null;
 }
 
 /**
  * Check for aspirin in recommendations for patients under 18.
- * Aspirin + under 18 = Reye's syndrome risk → NEVER recommend.
+ * Aspirin + under 18 = Reye's syndrome risk.
  */
 export function checkReyesSyndrome(
   ingredients: Ingredient[],
   intake: PatientIntake
 ): SafetyFlag | null {
-  // TODO: Block aspirin for under-18
-  throw new Error("Not implemented");
+  if (intake.age.inMonths >= 216) return null; // 18+ years
+
+  const match = ingredients.find(
+    (i) => i.name.toLowerCase() === "aspirin"
+  );
+  if (match) {
+    return {
+      type: "reyes_syndrome",
+      ingredientName: match.name,
+      message:
+        "NEVER use aspirin for patients under 18 years old due to risk of Reye's syndrome, a rare but potentially fatal condition.",
+    };
+  }
+  return null;
 }
 
 /**
@@ -61,8 +104,20 @@ export function checkFDACoughColdBan(
   ingredients: Ingredient[],
   intake: PatientIntake
 ): SafetyFlag | null {
-  // TODO: Block cough/cold ingredients for under-4
-  throw new Error("Not implemented");
+  if (intake.age.inMonths >= 48) return null; // 4+ years
+
+  const match = ingredients.find((i) =>
+    COUGH_COLD_INGREDIENTS.includes(i.name.toLowerCase())
+  );
+  if (match) {
+    return {
+      type: "fda_cough_cold_ban",
+      ingredientName: match.name,
+      message:
+        "FDA guidance: Do not use OTC cough and cold medications in children under 4 years old. Use non-drug measures instead.",
+    };
+  }
+  return null;
 }
 
 /**
@@ -73,6 +128,18 @@ export function checkBeersCriteria(
   ingredients: Ingredient[],
   intake: PatientIntake
 ): SafetyFlag | null {
-  // TODO: Flag diphenhydramine/doxylamine for 65+
-  throw new Error("Not implemented");
+  if (intake.age.inMonths < 780) return null; // under 65
+
+  const beersIngredients = ["diphenhydramine", "doxylamine"];
+  const match = ingredients.find((i) =>
+    beersIngredients.includes(i.name.toLowerCase())
+  );
+  if (match) {
+    return {
+      type: "beers_criteria",
+      ingredientName: match.name,
+      message: `Beers Criteria: ${match.name} is potentially inappropriate for patients 65 and older due to increased risk of confusion, sedation, falls, and anticholinergic effects. Consider a 2nd-generation antihistamine instead.`,
+    };
+  }
+  return null;
 }
