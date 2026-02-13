@@ -104,7 +104,8 @@ export function evaluateTriage(
   // 3. Pregnancy/breastfeeding exclusions (Correction #1)
   if (
     intake.pregnancyStatus === "pregnant" ||
-    intake.pregnancyStatus === "unknown"
+    intake.pregnancyStatus === "unknown" ||
+    intake.breastfeeding
   ) {
     const pregnancyExclusions = checkPregnancyExclusions(
       condition,
@@ -244,6 +245,18 @@ export function checkUniversalRedFlags(
   for (const flag of redFlags) {
     const phrases = keyPhrases[flag];
     if (phrases) {
+      if (flag === "Symptoms in infant < 3 months with fever") {
+        const infantTerms = ["infant", "baby", "newborn", "3 month"];
+        const feverTerms = ["fever", "temperature", "febrile"];
+        const hasInfantTerm = infantTerms.some((p) => textLower.includes(p));
+        const hasFeverTerm = feverTerms.some((p) => textLower.includes(p));
+
+        if (hasInfantTerm && hasFeverTerm) {
+          matched.push(flag);
+        }
+        continue;
+      }
+
       if (phrases.some((p) => textLower.includes(p))) {
         matched.push(flag);
       }
@@ -311,11 +324,27 @@ function checkPregnancyExclusions(
   for (const exclusion of condition.exclusions_for_self_treatment) {
     const lower = exclusion.toLowerCase();
 
-    if (!lower.includes("pregnan")) continue;
+    const mentionsPregnancy = lower.includes("pregnan");
+    const mentionsBreastfeeding =
+      lower.includes("breastfeed") ||
+      lower.includes("nursing") ||
+      lower.includes("lactation");
+    const mentionsPregnancyOrBreastfeeding =
+      lower.includes("pregnant or breastfeeding") ||
+      lower.includes("pregnancy or breastfeeding");
+
+    if (
+      !mentionsPregnancy &&
+      !mentionsBreastfeeding &&
+      !mentionsPregnancyOrBreastfeeding
+    ) continue;
 
     // Correction #1: "Pregnant with new or changed headache pattern"
     // Only refer if triage confirms NEW/CHANGED pattern
-    if (lower.includes("new") || lower.includes("changed") || lower.includes("pattern")) {
+    if (
+      mentionsPregnancy &&
+      (lower.includes("new") || lower.includes("changed") || lower.includes("pattern"))
+    ) {
       // Look for a triage answer about headache pattern changes
       const patternQuestion = answers.find(
         (a) =>
@@ -333,7 +362,18 @@ function checkPregnancyExclusions(
     }
 
     // Generic pregnancy exclusion
-    if (intake.pregnancyStatus === "pregnant") {
+    if (
+      mentionsPregnancy &&
+      (intake.pregnancyStatus === "pregnant" || intake.pregnancyStatus === "unknown")
+    ) {
+      matched.push(exclusion);
+      continue;
+    }
+
+    if (
+      intake.breastfeeding &&
+      (mentionsBreastfeeding || mentionsPregnancyOrBreastfeeding)
+    ) {
       matched.push(exclusion);
     }
   }
@@ -353,6 +393,7 @@ function checkElderlyExclusions(
     if (
       lower.includes("elderly") ||
       lower.includes(">65") ||
+      lower.includes(">=65") ||
       lower.includes("≥65") ||
       lower.includes("65 years") ||
       lower.includes(">50 years")
@@ -432,7 +473,7 @@ function checkDurationExclusion(
 
   // Parse max duration from condition
   const maxDuration = condition.max_self_treatment_duration.toLowerCase();
-  const durationDays = parseDurationToDays(maxDuration);
+  const durationDays = parseMaxDurationToDays(maxDuration, intake.age.inYears);
   const symptomDays = parseDurationToDays(intake.symptomDuration.toLowerCase());
 
   if (durationDays > 0 && symptomDays > 0 && symptomDays > durationDays) {
@@ -445,13 +486,36 @@ function checkDurationExclusion(
 
 /** Parse a duration string like "10 days", "2 weeks" into days */
 function parseDurationToDays(duration: string): number {
-  const match = duration.match(/(\d+)\s*(day|week|month)/);
+  const match = duration.match(/(\d+)\s*(hour|day|week|month)/);
   if (!match) return 0;
 
   const value = parseInt(match[1], 10);
+  if (match[2].startsWith("hour")) return value / 24;
   if (match[2].startsWith("week")) return value * 7;
   if (match[2].startsWith("month")) return value * 30;
   return value;
+}
+
+function parseMaxDurationToDays(
+  duration: string,
+  ageInYears: number
+): number {
+  const pediatricMatch = duration.match(
+    /(\d+)\s*(hour|day|week|month)\w*\s*children\s*<\s*(\d+)\s*years?/
+  );
+  if (pediatricMatch) {
+    const threshold = parseInt(pediatricMatch[3], 10);
+    if (ageInYears < threshold) {
+      return parseDurationToDays(`${pediatricMatch[1]} ${pediatricMatch[2]}`);
+    }
+  }
+
+  const adultMatch = duration.match(/(\d+)\s*(hour|day|week|month)\w*\s*adults?/);
+  if (adultMatch) {
+    return parseDurationToDays(`${adultMatch[1]} ${adultMatch[2]}`);
+  }
+
+  return parseDurationToDays(duration);
 }
 
 /** Check condition-specific exclusions against triage answers */
@@ -494,3 +558,4 @@ function checkConditionExclusions(
 
   return [...new Set(matched)];
 }
+
