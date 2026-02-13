@@ -1,0 +1,21 @@
+{
+  "name": "otc-decision-engine",
+  "version": "0.1.0",
+  "description": "AI-powered OTC medication recommendation system with database-first clinical safety",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:validation": "vitest run tests/validation",
+    "test:unit": "vitest run tests/unit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0",
+    "@types/node": "^22.0.0"
+  }
+}

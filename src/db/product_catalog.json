@@ -1,0 +1,9 @@
+{
+  "_metadata": {
+    "catalog_name": "OTC Product Catalog",
+    "version": "0.1.0",
+    "last_updated": "2026-02-12",
+    "note": "Phase 3 placeholder — brand/price data separate from clinical database"
+  },
+  "products": []
+}
