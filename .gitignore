@@ -8,3 +8,6 @@ dist/
 deploy_vercel.py
 test-results/
 tsconfig.tsbuildinfo
+
+.env*.local
+.next/

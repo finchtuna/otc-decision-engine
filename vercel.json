@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cd src/ui && npm run build",
+  "installCommand": "npm install && cd src/ui && npm install",
+  "framework": "nextjs",
+  "outputDirectory": "src/ui/.next"
+}

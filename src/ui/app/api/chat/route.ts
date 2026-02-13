@@ -124,6 +124,24 @@ export async function POST(req: NextRequest) {
   const { messages } = body;
   let session: SessionState = body.sessionState ?? createInitialSession();
 
+  if (
+    session.phase !== "greeting" &&
+    session.phase !== "collecting_intake" &&
+    !isIntakeComplete(session.intake)
+  ) {
+    session = {
+      ...session,
+      phase: "collecting_intake",
+      conditionMatches: undefined,
+      selectedConditionId: undefined,
+      selectedConditionName: undefined,
+      triageQuestions: undefined,
+      triageAnswers: [],
+      currentTriageIndex: 0,
+      recommendation: undefined,
+    };
+  }
+
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return new Response(
       JSON.stringify({ error: "Messages array required" }),
@@ -269,25 +287,39 @@ function handleUpdateIntake(
   session: SessionState
 ): ToolResult {
   const updatedIntake: IntakeFields = { ...session.intake };
+  let isMale = updatedIntake.sex === "male";
 
   if (input.ageValue !== undefined) updatedIntake.ageValue = input.ageValue as number;
   if (input.ageUnit !== undefined) updatedIntake.ageUnit = input.ageUnit as IntakeFields["ageUnit"];
+  if (input.sex !== undefined) {
+    updatedIntake.sex = input.sex as IntakeFields["sex"];
+    isMale = updatedIntake.sex === "male";
+  }
   if (input.symptomDescription !== undefined) updatedIntake.symptomDescription = input.symptomDescription as string;
   if (input.symptomDuration !== undefined) updatedIntake.symptomDuration = input.symptomDuration as string;
   if (input.currentMedications !== undefined) updatedIntake.currentMedications = input.currentMedications as string[];
   if (input.allergies !== undefined) updatedIntake.allergies = input.allergies as string[];
-  if (input.pregnancyStatus !== undefined) updatedIntake.pregnancyStatus = input.pregnancyStatus as IntakeFields["pregnancyStatus"];
-  if (input.breastfeeding !== undefined) updatedIntake.breastfeeding = input.breastfeeding as boolean;
+  if (input.pregnancyStatus !== undefined && !isMale) {
+    updatedIntake.pregnancyStatus = input.pregnancyStatus as IntakeFields["pregnancyStatus"];
+  }
+  if (input.breastfeeding !== undefined && !isMale) {
+    updatedIntake.breastfeeding = input.breastfeeding as boolean;
+  }
   if (input.medicalConditions !== undefined) updatedIntake.medicalConditions = input.medicalConditions as string[];
+  if (isMale) {
+    updatedIntake.pregnancyStatus = "not_pregnant";
+    updatedIntake.breastfeeding = false;
+  }
 
   const newSession: SessionState = {
     ...session,
     intake: updatedIntake,
-    phase: isIntakeComplete(updatedIntake) ? "matching" : "collecting_intake",
+    phase: isIntakeComplete(updatedIntake) ? "exploring_symptoms" : "collecting_intake",
   };
 
-  // If we were past matching and intake changed, reset downstream state
+  // If we were past exploring and intake changed, reset downstream state
   if (
+    session.phase === "exploring_symptoms" ||
     session.phase === "triaging" ||
     session.phase === "confirming" ||
     session.phase === "recommendation"
@@ -324,30 +356,38 @@ async function handleMatchConditions(
 
   try {
     const symptomText = session.intake.symptomDescription!;
-    const { matches, aiUsed } = await match(symptomText, false);
+    const { matches, aiUsed } = await match(symptomText, true);
 
-    const conditionMatches = matches.map((m) => ({
-      conditionId: m.condition.condition_id,
-      conditionName: m.condition.condition_name,
-      confidence: m.confidence,
-      category: m.condition.category,
-      matchedTerms: m.matchedTerms,
-    }));
+    // All matches above threshold — Claude sees these to pick the right one
+    const MIN_CONFIDENCE = 0.20;
+    const allMatches = matches
+      .filter((m) => m.confidence >= MIN_CONFIDENCE)
+      .map((m) => ({
+        conditionId: m.condition.condition_id,
+        conditionName: m.condition.condition_name,
+        confidence: m.confidence,
+        category: m.condition.category,
+        matchedTerms: m.matchedTerms,
+      }));
+
+    // Only top 3 shown as clickable chips in the UI
+    const MAX_CHIPS = 3;
+    const chipMatches = allMatches.slice(0, MAX_CHIPS);
 
     return {
       session: {
         ...session,
         phase: "confirming",
-        conditionMatches,
+        conditionMatches: chipMatches,
       },
       output: {
         success: true,
         aiUsed,
-        matches: conditionMatches,
+        allMatches,
         message:
-          conditionMatches.length === 0
+          allMatches.length === 0
             ? "No conditions matched. The patient should consult a healthcare provider."
-            : `Found ${conditionMatches.length} matching condition(s). Ask the patient which fits best.`,
+            : `Found ${allMatches.length} matching condition(s). Review the FULL list below and select the one that best fits what the patient described. You may select a condition that is NOT in the top 3 if it fits better based on the conversation. Call select_condition with the conditionId directly if you are confident.`,
       },
     };
   } catch (err) {

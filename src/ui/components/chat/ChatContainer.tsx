@@ -5,12 +5,14 @@ import { useChat } from "@/hooks/useChat";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
+import { IntakeQuickReplies } from "./IntakeQuickReplies";
 import { TypingIndicator } from "./TypingIndicator";
 import { Alert } from "@/components/ui/Alert";
 
 export function ChatContainer() {
   const {
     messages,
+    sessionState,
     isStreaming,
     error,
     sendMessage,
@@ -44,8 +46,7 @@ export function ChatContainer() {
                   How can I help you today?
                 </h2>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-md">
-                  Describe your symptoms and I&apos;ll help find safe OTC medication options.
-                  I&apos;ll ask a few questions to make sure any recommendation is right for you.
+                  I&apos;ll ask a few quick questions first, then help you find the right OTC option.
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2 mt-2">
@@ -93,6 +94,11 @@ export function ChatContainer() {
         </div>
       </main>
 
+      <IntakeQuickReplies
+        sessionState={sessionState}
+        onSend={sendMessage}
+        disabled={isStreaming}
+      />
       <ChatInput
         onSend={sendMessage}
         disabled={isStreaming}

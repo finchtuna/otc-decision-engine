@@ -20,6 +20,7 @@ export interface ChatMessage {
 }
 
 const STORAGE_KEY = "otc-chat-state";
+const SESSION_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -28,8 +29,19 @@ function generateId(): string {
 function loadFromStorage(): { messages: ChatMessage[]; sessionState: SessionState | null } {
   if (typeof window === "undefined") return { messages: [], sessionState: null };
   try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    if (data) return JSON.parse(data);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      // Auto-expire stale sessions
+      if (
+        typeof data.savedAt !== "number" ||
+        Date.now() - data.savedAt > SESSION_MAX_AGE_MS
+      ) {
+        localStorage.removeItem(STORAGE_KEY);
+        return { messages: [], sessionState: null };
+      }
+      return { messages: data.messages ?? [], sessionState: data.sessionState ?? null };
+    }
   } catch {
     // ignore
   }
@@ -39,7 +51,7 @@ function loadFromStorage(): { messages: ChatMessage[]; sessionState: SessionStat
 function saveToStorage(messages: ChatMessage[], sessionState: SessionState | null) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ messages, sessionState }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ messages, sessionState, savedAt: Date.now() }));
   } catch {
     // ignore
   }
