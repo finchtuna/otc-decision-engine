@@ -2,9 +2,11 @@
  * Chat API Route — orchestrates conversation via Claude tool-use.
  * Claude acts as a pharmacist assistant, collecting patient info conversationally
  * and calling deterministic engine tools. The engine never changes.
+ *
+ * Uses raw fetch instead of @anthropic-ai/sdk because the SDK's HTTP client
+ * is incompatible with Node.js v24 on Vercel (APIConnectionError).
  */
 
-import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
@@ -23,10 +25,71 @@ import { buildSystemPrompt, TOOL_DEFINITIONS } from "./system-prompt";
 
 const MODEL = "claude-sonnet-4-5-20250929";
 const MAX_TOOL_ROUNDS = 5;
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+// ── Anthropic API types (subset we need) ────────────────────────────
+
+interface AnthropicTextBlock {
+  type: "text";
+  text: string;
+}
+
+interface AnthropicToolUseBlock {
+  type: "tool_use";
+  id: string;
+  name: string;
+  input: Record<string, unknown>;
+}
+
+type AnthropicContentBlock = AnthropicTextBlock | AnthropicToolUseBlock;
+
+interface AnthropicResponse {
+  content: AnthropicContentBlock[];
+  stop_reason: string;
+  error?: { type: string; message: string };
+}
+
+interface AnthropicMessageParam {
+  role: "user" | "assistant";
+  content: string | Array<Record<string, unknown>>;
+}
+
+async function callClaude(
+  apiKey: string,
+  system: string,
+  messages: AnthropicMessageParam[],
+  tools: Record<string, unknown>[]
+): Promise<AnthropicResponse> {
+  const resp = await fetch(ANTHROPIC_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 1024,
+      system,
+      tools,
+      messages,
+    }),
+  });
+
+  const data = await resp.json();
+
+  if (!resp.ok) {
+    const errMsg = data?.error?.message || JSON.stringify(data);
+    throw new Error(`Anthropic API ${resp.status}: ${errMsg}`);
+  }
+
+  return data as AnthropicResponse;
 }
 
 export async function POST(req: NextRequest) {
@@ -68,10 +131,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const client = new Anthropic({ apiKey });
-
   // Build Claude messages from conversation history
-  const claudeMessages: Anthropic.MessageParam[] = messages.map((m) => ({
+  const claudeMessages: AnthropicMessageParam[] = messages.map((m) => ({
     role: m.role,
     content: m.content,
   }));
@@ -91,17 +152,16 @@ export async function POST(req: NextRequest) {
 
         // Tool-use loop: keep calling Claude until we get a text response with no tool calls
         while (toolRounds < MAX_TOOL_ROUNDS) {
-          const response = await client.messages.create({
-            model: MODEL,
-            max_tokens: 1024,
-            system: buildSystemPrompt(session),
-            tools: TOOL_DEFINITIONS as Anthropic.Tool[],
-            messages: currentMessages,
-          });
+          const response = await callClaude(
+            apiKey,
+            buildSystemPrompt(session),
+            currentMessages,
+            TOOL_DEFINITIONS as Record<string, unknown>[]
+          );
 
           // Process response content blocks
-          const toolUseBlocks: Anthropic.ContentBlockParam[] = [];
-          const toolResults: Anthropic.ToolResultBlockParam[] = [];
+          const toolUseBlocks: Array<Record<string, unknown>> = [];
+          const toolResults: Array<Record<string, unknown>> = [];
 
           for (const block of response.content) {
             if (block.type === "text") {
@@ -112,7 +172,7 @@ export async function POST(req: NextRequest) {
               // Execute the tool
               const result = await executeTool(
                 block.name,
-                block.input as Record<string, unknown>,
+                block.input,
                 session
               );
               session = result.session;
@@ -121,7 +181,7 @@ export async function POST(req: NextRequest) {
                 type: "tool_use",
                 id: block.id,
                 name: block.name,
-                input: block.input as Record<string, unknown>,
+                input: block.input,
               });
               toolResults.push({
                 type: "tool_result",
@@ -157,15 +217,9 @@ export async function POST(req: NextRequest) {
         send({ type: "metadata", data: metadata });
         send({ type: "done" });
       } catch (err) {
-        let message = "Unknown error occurred";
-        if (err instanceof Anthropic.APIConnectionError) {
-          message = `API connection failed: ${err.message}. Cause: ${err.cause}`;
-        } else if (err instanceof Anthropic.APIError) {
-          message = `API error ${err.status}: ${err.message}`;
-        } else if (err instanceof Error) {
-          message = err.message;
-        }
-        console.error("[chat] Error:", message, err);
+        const message =
+          err instanceof Error ? err.message : "Unknown error occurred";
+        console.error("[chat] Error:", message);
         send({ type: "error", message });
       } finally {
         controller.close();
