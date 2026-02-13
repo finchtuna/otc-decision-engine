@@ -24,7 +24,7 @@ describe("scoreCondition", () => {
 
   it("returns 0 for no matching terms", () => {
     const condition = getTestCondition("1.1");
-    const score = scoreCondition(condition, ["xyznotamatch"]);
+    const score = scoreCondition(condition, ["qzxjvwkp"]);
     expect(score).toBe(0);
   });
 

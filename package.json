@@ -8,7 +8,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:validation": "vitest run tests/validation",
-    "test:unit": "vitest run tests/unit"
+    "test:unit": "vitest run tests/unit",
+    "ui:dev": "cd src/ui && npm run dev",
+    "ui:build": "cd src/ui && npm run build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0"

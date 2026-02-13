@@ -7,6 +7,7 @@
  */
 
 import type { Condition, OTCDatabase } from "../types/database.js";
+import { interpretSymptoms } from "../api/anthropic.js";
 
 export interface MatchResult {
   condition: Condition;
@@ -108,6 +109,52 @@ export function scoreCondition(
   // Normalize to 0-1 range
   const maxScore = searchTerms.length * 2 + realWorldPhrases.length * 1.5;
   return maxScore > 0 ? matches / maxScore : 0;
+}
+
+/**
+ * Match symptoms using Claude API for normalization, then deterministic scoring.
+ * Falls back to keyword-only matchSymptoms() if API is unavailable.
+ */
+export async function matchSymptomsWithAI(
+  symptomText: string,
+  database: OTCDatabase
+): Promise<MatchResult[]> {
+  const interpretation = await interpretSymptoms(symptomText);
+
+  // If fallback kicked in, the terms are raw tokens — same as matchSymptoms
+  const aiTerms = interpretation.normalizedTerms.map((t) => t.toLowerCase());
+
+  // Combine AI-normalized terms with raw tokenization for broader matching
+  const rawTokens = tokenize(symptomText);
+  const allTerms = [...new Set([...aiTerms, ...rawTokens])];
+
+  const results: MatchResult[] = [];
+
+  for (const condition of database.conditions) {
+    const score = scoreCondition(condition, allTerms);
+    if (score > 0) {
+      const allSearchTerms = [
+        ...condition.common_search_terms,
+        ...(condition.real_world_phrases ?? []),
+      ];
+      const matchedTerms = allSearchTerms.filter((term) =>
+        allTerms.some(
+          (nt) =>
+            nt.includes(term.toLowerCase()) ||
+            term.toLowerCase().includes(nt)
+        )
+      );
+
+      results.push({
+        condition,
+        confidence: Math.min(score, 1),
+        matchedTerms,
+      });
+    }
+  }
+
+  results.sort((a, b) => b.confidence - a.confidence);
+  return results;
 }
 
 /** Tokenize input into lowercase terms, bigrams, and trigrams */

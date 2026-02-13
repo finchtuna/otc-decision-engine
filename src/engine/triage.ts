@@ -20,7 +20,7 @@ import type {
 export function getTriageQuestions(condition: Condition): string[] {
   return condition.layman_triage_questions?.length
     ? condition.layman_triage_questions
-    : condition.triage_questions;
+    : condition.triage_questions ?? [];
 }
 
 /**

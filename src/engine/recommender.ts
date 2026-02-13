@@ -19,6 +19,8 @@ import { getTriageQuestions, evaluateTriage } from "./triage.js";
 import { filterIngredients } from "./filter.js";
 import { detectOverlaps } from "./overlap.js";
 import { checkSafetyRules } from "./safety.js";
+import { lookupProducts } from "./product-lookup.js";
+import { getProductCatalog } from "../db/loader.js";
 
 /**
  * Run the complete recommendation pipeline.
@@ -129,8 +131,19 @@ export async function generateRecommendation(
   }
 
   // 9. Build full recommendation (Safety Invariant #10: always include whenToSeeDoctor)
+  // Product lookup is display-only — never influences clinical decisions
+  let productCatalog: ReturnType<typeof getProductCatalog>;
+  try {
+    productCatalog = getProductCatalog();
+  } catch {
+    productCatalog = undefined;
+  }
+
   const recommendedIngredients: RecommendedIngredient[] =
-    filterResult.passed.map((ingredient) => ({ ingredient }));
+    filterResult.passed.map((ingredient) => ({
+      ingredient,
+      products: lookupProducts(ingredient.name, productCatalog),
+    }));
 
   return {
     conditionId: condition.condition_id,

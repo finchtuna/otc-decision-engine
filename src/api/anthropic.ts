@@ -6,7 +6,11 @@
  * user input into terms the database engine can match.
  */
 
-import { SYMPTOM_MATCHING_PROMPT } from "./prompts";
+import Anthropic from "@anthropic-ai/sdk";
+import {
+  SYMPTOM_MATCHING_PROMPT,
+  RECOMMENDATION_FORMATTING_PROMPT,
+} from "./prompts.js";
 
 export interface SymptomInterpretation {
   /** Normalized symptom terms for database matching */
@@ -19,6 +23,12 @@ export interface SymptomInterpretation {
   context?: string;
 }
 
+const MODEL = "claude-sonnet-4-5-20250929";
+
+function getClient(): Anthropic {
+  return new Anthropic(); // reads ANTHROPIC_API_KEY from env
+}
+
 /**
  * Call Claude API to interpret free-text symptoms into normalized search terms.
  *
@@ -28,11 +38,50 @@ export interface SymptomInterpretation {
 export async function interpretSymptoms(
   userSymptomText: string
 ): Promise<SymptomInterpretation> {
-  // TODO: Implement Claude API call with constrained prompt
-  // 1. Send user text + SYMPTOM_MATCHING_PROMPT
-  // 2. Parse structured response
-  // 3. Return normalized terms for database matching
-  throw new Error("Not implemented");
+  try {
+    const client = getClient();
+    const response = await client.messages.create({
+      model: MODEL,
+      max_tokens: 512,
+      system: SYMPTOM_MATCHING_PROMPT,
+      messages: [{ role: "user", content: userSymptomText }],
+    });
+
+    const textBlock = response.content.find((b) => b.type === "text");
+    if (!textBlock || textBlock.type !== "text") {
+      throw new Error("No text content in API response");
+    }
+
+    const parsed = JSON.parse(textBlock.text);
+
+    if (
+      !Array.isArray(parsed.normalizedTerms) ||
+      parsed.normalizedTerms.length === 0 ||
+      typeof parsed.primaryComplaint !== "string"
+    ) {
+      throw new Error("Malformed response: missing required fields");
+    }
+
+    return {
+      normalizedTerms: parsed.normalizedTerms,
+      suggestedCategory: parsed.suggestedCategory,
+      primaryComplaint: parsed.primaryComplaint,
+      context: parsed.context,
+    };
+  } catch (error) {
+    // Graceful fallback: tokenize the raw input so the system still works
+    const terms = userSymptomText
+      .toLowerCase()
+      .replace(/[^a-z0-9\s'-]/g, "")
+      .split(/\s+/)
+      .filter((w) => w.length > 2);
+
+    return {
+      normalizedTerms: terms,
+      primaryComplaint: userSymptomText,
+      context: `Fallback: API unavailable (${error instanceof Error ? error.message : "unknown error"})`,
+    };
+  }
 }
 
 /**
@@ -45,6 +94,23 @@ export async function interpretSymptoms(
 export async function formatRecommendation(
   recommendationJson: string
 ): Promise<string> {
-  // TODO: Implement Claude API call for formatting
-  throw new Error("Not implemented");
+  try {
+    const client = getClient();
+    const response = await client.messages.create({
+      model: MODEL,
+      max_tokens: 2048,
+      system: RECOMMENDATION_FORMATTING_PROMPT,
+      messages: [{ role: "user", content: recommendationJson }],
+    });
+
+    const textBlock = response.content.find((b) => b.type === "text");
+    if (!textBlock || textBlock.type !== "text") {
+      throw new Error("No text content in API response");
+    }
+
+    return textBlock.text;
+  } catch {
+    // Graceful fallback: return the raw JSON
+    return recommendationJson;
+  }
 }

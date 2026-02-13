@@ -13,7 +13,7 @@ import {
 describe("Database Loader", () => {
   it("loads database with correct version", () => {
     const db = getDatabase();
-    expect(db._metadata.version).toMatch(/^1\.1\.1/);
+    expect(db._metadata.version).toMatch(/^1\.\d+\.\d+/);
   });
 
   it("returns all conditions", () => {

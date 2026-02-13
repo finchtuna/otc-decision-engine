@@ -1,9 +1,788 @@
 {
   "_metadata": {
     "catalog_name": "OTC Product Catalog",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "last_updated": "2026-02-12",
-    "note": "Phase 3 placeholder — brand/price data separate from clinical database"
+    "note": "Phase 3 — brand/price data separate from clinical database. Display-only, never influences clinical decisions."
   },
-  "products": []
+  "ingredient_normalization": {
+    "Acetaminophen (oral)": "Acetaminophen",
+    "Acetaminophen (rectal)": "Acetaminophen",
+    "Ibuprofen (oral)": "Ibuprofen",
+    "Naproxen Sodium (oral)": "Naproxen Sodium",
+    "Naproxen sodium": "Naproxen Sodium",
+    "Aspirin (oral)": "Aspirin",
+    "Loratadine (oral)": "Loratadine",
+    "Cetirizine (oral)": "Cetirizine",
+    "Fexofenadine (oral)": "Fexofenadine",
+    "Diphenhydramine (oral)": "Diphenhydramine",
+    "Pseudoephedrine (oral)": "Pseudoephedrine",
+    "Oxymetazoline (nasal)": "Oxymetazoline",
+    "Dextromethorphan (oral)": "Dextromethorphan",
+    "Guaifenesin (oral)": "Guaifenesin",
+    "Famotidine (oral)": "Famotidine",
+    "Omeprazole (oral)": "Omeprazole",
+    "Calcium Carbonate (oral)": "Calcium Carbonate",
+    "Loperamide (oral)": "Loperamide",
+    "Bismuth Subsalicylate (oral)": "Bismuth Subsalicylate",
+    "Fluticasone (nasal)": "Fluticasone",
+    "Budesonide (nasal)": "Budesonide",
+    "Hydrocortisone (topical)": "Hydrocortisone",
+    "Clotrimazole (topical)": "Clotrimazole",
+    "Miconazole (topical)": "Miconazole",
+    "Terbinafine (topical)": "Terbinafine",
+    "Benzoyl Peroxide (topical)": "Benzoyl Peroxide",
+    "Bacitracin (topical)": "Bacitracin",
+    "Melatonin (oral)": "Melatonin",
+    "Doxylamine (oral)": "Doxylamine",
+    "Nicotine (gum)": "Nicotine Gum",
+    "Nicotine (patch)": "Nicotine Patch",
+    "Minoxidil (topical)": "Minoxidil"
+  },
+  "products": [
+    {
+      "productId": "prod-001",
+      "brandName": "Tylenol Extra Strength",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Acetaminophen"],
+      "formulation": "tablet",
+      "strength": "500mg",
+      "packageSizes": [
+        { "count": 24, "priceTier": "$" },
+        { "count": 100, "priceTier": "$$" },
+        { "count": 325, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Extra Strength Pain Relief",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "CVS",
+          "name": "CVS Health Extra Strength Pain Relief",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Walgreens",
+          "name": "Walgreens Pain Reliever Extra Strength",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-002",
+      "brandName": "Tylenol Regular Strength",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Acetaminophen"],
+      "formulation": "tablet",
+      "strength": "325mg",
+      "packageSizes": [
+        { "count": 100, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Pain Relief Regular Strength",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-003",
+      "brandName": "Advil",
+      "manufacturer": "Haleon",
+      "activeIngredients": ["Ibuprofen"],
+      "formulation": "tablet",
+      "strength": "200mg",
+      "packageSizes": [
+        { "count": 24, "priceTier": "$" },
+        { "count": 100, "priceTier": "$$" },
+        { "count": 300, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Ibuprofen Pain Reliever",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Ibuprofen",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-004",
+      "brandName": "Motrin IB",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Ibuprofen"],
+      "formulation": "tablet",
+      "strength": "200mg",
+      "packageSizes": [
+        { "count": 24, "priceTier": "$" },
+        { "count": 100, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "CVS",
+          "name": "CVS Health Ibuprofen",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-005",
+      "brandName": "Aleve",
+      "manufacturer": "Bayer",
+      "activeIngredients": ["Naproxen Sodium"],
+      "formulation": "tablet",
+      "strength": "220mg",
+      "packageSizes": [
+        { "count": 24, "priceTier": "$" },
+        { "count": 100, "priceTier": "$$" },
+        { "count": 270, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate All Day Pain Relief",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Naproxen Sodium",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-006",
+      "brandName": "Bayer Aspirin",
+      "manufacturer": "Bayer",
+      "activeIngredients": ["Aspirin"],
+      "formulation": "tablet",
+      "strength": "325mg",
+      "packageSizes": [
+        { "count": 24, "priceTier": "$" },
+        { "count": 100, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Aspirin",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-007",
+      "brandName": "Claritin",
+      "manufacturer": "Bayer",
+      "activeIngredients": ["Loratadine"],
+      "formulation": "tablet",
+      "strength": "10mg",
+      "packageSizes": [
+        { "count": 10, "priceTier": "$" },
+        { "count": 30, "priceTier": "$$" },
+        { "count": 70, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Non-Drowsy Allergy Relief",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature AllerClear",
+          "savingsPercent": "60-70%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-008",
+      "brandName": "Zyrtec",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Cetirizine"],
+      "formulation": "tablet",
+      "strength": "10mg",
+      "packageSizes": [
+        { "count": 14, "priceTier": "$" },
+        { "count": 30, "priceTier": "$$" },
+        { "count": 90, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Allergy Relief Cetirizine",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Aller-Tec",
+          "savingsPercent": "60-70%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-009",
+      "brandName": "Allegra",
+      "manufacturer": "Sanofi",
+      "activeIngredients": ["Fexofenadine"],
+      "formulation": "tablet",
+      "strength": "180mg",
+      "packageSizes": [
+        { "count": 15, "priceTier": "$$" },
+        { "count": 30, "priceTier": "$$" },
+        { "count": 70, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Non-Drowsy Allergy Relief Fexofenadine",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Aller-Fex",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-010",
+      "brandName": "Benadryl",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Diphenhydramine"],
+      "formulation": "tablet",
+      "strength": "25mg",
+      "packageSizes": [
+        { "count": 24, "priceTier": "$" },
+        { "count": 100, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Allergy Relief Diphenhydramine",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-011",
+      "brandName": "Sudafed",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Pseudoephedrine"],
+      "formulation": "tablet",
+      "strength": "30mg",
+      "packageSizes": [
+        { "count": 24, "priceTier": "$" },
+        { "count": 48, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Nasal Decongestant",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-012",
+      "brandName": "Afrin",
+      "manufacturer": "Bayer",
+      "activeIngredients": ["Oxymetazoline"],
+      "formulation": "nasal spray",
+      "strength": "0.05%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Nasal Spray No Drip",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-013",
+      "brandName": "Delsym",
+      "manufacturer": "Reckitt",
+      "activeIngredients": ["Dextromethorphan"],
+      "formulation": "liquid",
+      "strength": "30mg/5mL",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate 12-Hour Cough Relief",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-014",
+      "brandName": "Mucinex",
+      "manufacturer": "Reckitt",
+      "activeIngredients": ["Guaifenesin"],
+      "formulation": "tablet",
+      "strength": "600mg",
+      "packageSizes": [
+        { "count": 20, "priceTier": "$$" },
+        { "count": 40, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Mucus Relief",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Mucus Relief",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-015",
+      "brandName": "Pepcid AC",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Famotidine"],
+      "formulation": "tablet",
+      "strength": "20mg",
+      "packageSizes": [
+        { "count": 25, "priceTier": "$" },
+        { "count": 50, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Acid Reducer Famotidine",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Famotidine",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-016",
+      "brandName": "Prilosec OTC",
+      "manufacturer": "Procter & Gamble",
+      "activeIngredients": ["Omeprazole"],
+      "formulation": "delayed-release tablet",
+      "strength": "20mg",
+      "packageSizes": [
+        { "count": 14, "priceTier": "$$" },
+        { "count": 42, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Omeprazole",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Omeprazole",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-017",
+      "brandName": "Tums",
+      "manufacturer": "Haleon",
+      "activeIngredients": ["Calcium Carbonate"],
+      "formulation": "chewable tablet",
+      "strength": "750mg",
+      "packageSizes": [
+        { "count": 72, "priceTier": "$" },
+        { "count": 160, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Antacid Chewable Tablets",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-018",
+      "brandName": "Imodium A-D",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Loperamide"],
+      "formulation": "caplet",
+      "strength": "2mg",
+      "packageSizes": [
+        { "count": 12, "priceTier": "$" },
+        { "count": 24, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Anti-Diarrheal",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-019",
+      "brandName": "Pepto-Bismol",
+      "manufacturer": "Procter & Gamble",
+      "activeIngredients": ["Bismuth Subsalicylate"],
+      "formulation": "liquid",
+      "strength": "262mg/15mL",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Stomach Relief",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-020",
+      "brandName": "Flonase",
+      "manufacturer": "Haleon",
+      "activeIngredients": ["Fluticasone"],
+      "formulation": "nasal spray",
+      "strength": "50mcg/spray",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$$" },
+        { "count": 3, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Fluticasone Nasal Spray",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Aller-Flo",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-021",
+      "brandName": "Rhinocort",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Budesonide"],
+      "formulation": "nasal spray",
+      "strength": "32mcg/spray",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Budesonide Nasal Spray",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-022",
+      "brandName": "Cortizone-10",
+      "manufacturer": "Chattem",
+      "activeIngredients": ["Hydrocortisone"],
+      "formulation": "cream",
+      "strength": "1%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Hydrocortisone Cream",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-023",
+      "brandName": "Lotrimin AF",
+      "manufacturer": "Bayer",
+      "activeIngredients": ["Clotrimazole"],
+      "formulation": "cream",
+      "strength": "1%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Clotrimazole Cream",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-024",
+      "brandName": "Monistat 7",
+      "manufacturer": "Prestige Consumer Healthcare",
+      "activeIngredients": ["Miconazole"],
+      "formulation": "cream",
+      "strength": "2%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Miconazole 7",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-025",
+      "brandName": "Lamisil AT",
+      "manufacturer": "Haleon",
+      "activeIngredients": ["Terbinafine"],
+      "formulation": "cream",
+      "strength": "1%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Terbinafine Cream",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-026",
+      "brandName": "Neutrogena On-the-Spot",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Benzoyl Peroxide"],
+      "formulation": "cream",
+      "strength": "2.5%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Acne Treatment Benzoyl Peroxide",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-027",
+      "brandName": "Neosporin",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Bacitracin"],
+      "formulation": "ointment",
+      "strength": "400 units/g",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate First Aid Antibiotic",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-028",
+      "brandName": "Natrol Melatonin",
+      "manufacturer": "Natrol",
+      "activeIngredients": ["Melatonin"],
+      "formulation": "tablet",
+      "strength": "5mg",
+      "packageSizes": [
+        { "count": 60, "priceTier": "$" },
+        { "count": 150, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Melatonin",
+          "savingsPercent": "40-50%",
+          "priceTier": "$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Melatonin",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-029",
+      "brandName": "Unisom SleepTabs",
+      "manufacturer": "Chattem",
+      "activeIngredients": ["Doxylamine"],
+      "formulation": "tablet",
+      "strength": "25mg",
+      "packageSizes": [
+        { "count": 16, "priceTier": "$" },
+        { "count": 48, "priceTier": "$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Doxylamine Succinate",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-030",
+      "brandName": "Nicorette Gum",
+      "manufacturer": "Haleon",
+      "activeIngredients": ["Nicotine Gum"],
+      "formulation": "gum",
+      "strength": "4mg",
+      "packageSizes": [
+        { "count": 20, "priceTier": "$$" },
+        { "count": 100, "priceTier": "$$$" },
+        { "count": 160, "priceTier": "$$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Nicotine Gum",
+          "savingsPercent": "30-40%",
+          "priceTier": "$$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Nicotine Gum",
+          "savingsPercent": "50-60%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-031",
+      "brandName": "NicoDerm CQ",
+      "manufacturer": "Haleon",
+      "activeIngredients": ["Nicotine Patch"],
+      "formulation": "transdermal patch",
+      "strength": "21mg/24hr",
+      "packageSizes": [
+        { "count": 14, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Nicotine Patch",
+          "savingsPercent": "30-40%",
+          "priceTier": "$$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Nicotine Patch",
+          "savingsPercent": "50-60%",
+          "priceTier": "$$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-032",
+      "brandName": "Rogaine",
+      "manufacturer": "Johnson & Johnson",
+      "activeIngredients": ["Minoxidil"],
+      "formulation": "topical solution",
+      "strength": "5%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$$" },
+        { "count": 3, "priceTier": "$$$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Minoxidil Topical Solution",
+          "savingsPercent": "40-50%",
+          "priceTier": "$$"
+        },
+        {
+          "retailer": "Costco",
+          "name": "Kirkland Signature Minoxidil",
+          "savingsPercent": "60-70%",
+          "priceTier": "$"
+        }
+      ]
+    },
+    {
+      "productId": "prod-033",
+      "brandName": "Refresh Tears",
+      "manufacturer": "Allergan",
+      "activeIngredients": ["Artificial Tears"],
+      "formulation": "eye drops",
+      "strength": "0.5%",
+      "packageSizes": [
+        { "count": 1, "priceTier": "$" }
+      ],
+      "storeBrandEquivalents": [
+        {
+          "retailer": "Walmart",
+          "name": "Equate Lubricant Eye Drops",
+          "savingsPercent": "30-40%",
+          "priceTier": "$"
+        }
+      ]
+    }
+  ]
 }

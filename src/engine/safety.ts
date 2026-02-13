@@ -9,6 +9,16 @@ import type { GlobalSafetyRules, Ingredient } from "../types/database.js";
 import type { PatientIntake } from "../types/intake.js";
 import type { SafetyFlag } from "../types/recommendation.js";
 
+/**
+ * Extract base ingredient name: "Diphenhydramine (1st-gen)" → "diphenhydramine"
+ */
+function baseName(ingredient: Ingredient): string {
+  const idx = ingredient.name.indexOf("(");
+  return (idx > 0 ? ingredient.name.slice(0, idx) : ingredient.name)
+    .trim()
+    .toLowerCase();
+}
+
 /** Cough/cold ingredient names for FDA under-4 ban */
 const COUGH_COLD_INGREDIENTS = [
   "dextromethorphan",
@@ -59,7 +69,7 @@ export function checkPhenylephrine(
   _advisory: GlobalSafetyRules["phenylephrine_advisory"]
 ): SafetyFlag | null {
   const match = ingredients.find(
-    (i) => i.name.toLowerCase() === "phenylephrine"
+    (i) => baseName(i) === "phenylephrine"
   );
   if (match) {
     return {
@@ -83,7 +93,7 @@ export function checkReyesSyndrome(
   if (intake.age.inMonths >= 216) return null; // 18+ years
 
   const match = ingredients.find(
-    (i) => i.name.toLowerCase() === "aspirin"
+    (i) => baseName(i) === "aspirin"
   );
   if (match) {
     return {
@@ -107,7 +117,7 @@ export function checkFDACoughColdBan(
   if (intake.age.inMonths >= 48) return null; // 4+ years
 
   const match = ingredients.find((i) =>
-    COUGH_COLD_INGREDIENTS.includes(i.name.toLowerCase())
+    COUGH_COLD_INGREDIENTS.includes(baseName(i))
   );
   if (match) {
     return {
@@ -132,7 +142,7 @@ export function checkBeersCriteria(
 
   const beersIngredients = ["diphenhydramine", "doxylamine"];
   const match = ingredients.find((i) =>
-    beersIngredients.includes(i.name.toLowerCase())
+    beersIngredients.includes(baseName(i))
   );
   if (match) {
     return {
