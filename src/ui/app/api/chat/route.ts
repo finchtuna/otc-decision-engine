@@ -157,8 +157,15 @@ export async function POST(req: NextRequest) {
         send({ type: "metadata", data: metadata });
         send({ type: "done" });
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Unknown error occurred";
+        let message = "Unknown error occurred";
+        if (err instanceof Anthropic.APIConnectionError) {
+          message = `API connection failed: ${err.message}. Cause: ${err.cause}`;
+        } else if (err instanceof Anthropic.APIError) {
+          message = `API error ${err.status}: ${err.message}`;
+        } else if (err instanceof Error) {
+          message = err.message;
+        }
+        console.error("[chat] Error:", message, err);
         send({ type: "error", message });
       } finally {
         controller.close();
