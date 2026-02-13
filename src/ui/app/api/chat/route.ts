@@ -1,0 +1,460 @@
+/**
+ * Chat API Route — orchestrates conversation via Claude tool-use.
+ * Claude acts as a pharmacist assistant, collecting patient info conversationally
+ * and calling deterministic engine tools. The engine never changes.
+ */
+
+import Anthropic from "@anthropic-ai/sdk";
+import { NextRequest } from "next/server";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  match,
+  getTriage,
+  recommend,
+  buildPatientIntake,
+} from "@/lib/engine-server";
+import {
+  type SessionState,
+  type IntakeFields,
+  createInitialSession,
+  isIntakeComplete,
+} from "./session";
+import { buildSystemPrompt, TOOL_DEFINITIONS } from "./system-prompt";
+
+const MODEL = "claude-sonnet-4-5-20250929";
+const MAX_TOOL_ROUNDS = 5;
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export async function POST(req: NextRequest) {
+  // Rate limit by IP
+  const ip = req.headers.get("x-forwarded-for") ?? "anonymous";
+  const limit = checkRateLimit(`chat:${ip}`, 20, 60_000);
+  if (!limit.allowed) {
+    return new Response(
+      JSON.stringify({ error: "Rate limited. Please wait a moment." }),
+      { status: 429, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    return new Response(
+      JSON.stringify({ error: "API key not configured" }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  let body: { messages: ChatMessage[]; sessionState?: SessionState };
+  try {
+    body = await req.json();
+  } catch {
+    return new Response(
+      JSON.stringify({ error: "Invalid request body" }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  const { messages } = body;
+  let session: SessionState = body.sessionState ?? createInitialSession();
+
+  if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    return new Response(
+      JSON.stringify({ error: "Messages array required" }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  const client = new Anthropic({ apiKey });
+
+  // Build Claude messages from conversation history
+  const claudeMessages: Anthropic.MessageParam[] = messages.map((m) => ({
+    role: m.role,
+    content: m.content,
+  }));
+
+  // Stream response
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      function send(data: Record<string, unknown>) {
+        controller.enqueue(encoder.encode(JSON.stringify(data) + "\n"));
+      }
+
+      try {
+        let assistantText = "";
+        let toolRounds = 0;
+        let currentMessages = [...claudeMessages];
+
+        // Tool-use loop: keep calling Claude until we get a text response with no tool calls
+        while (toolRounds < MAX_TOOL_ROUNDS) {
+          const response = await client.messages.create({
+            model: MODEL,
+            max_tokens: 1024,
+            system: buildSystemPrompt(session),
+            tools: TOOL_DEFINITIONS as Anthropic.Tool[],
+            messages: currentMessages,
+          });
+
+          // Process response content blocks
+          const toolUseBlocks: Anthropic.ContentBlockParam[] = [];
+          const toolResults: Anthropic.ToolResultBlockParam[] = [];
+
+          for (const block of response.content) {
+            if (block.type === "text") {
+              assistantText += block.text;
+              // Stream text tokens
+              send({ type: "token", content: block.text });
+            } else if (block.type === "tool_use") {
+              // Execute the tool
+              const result = await executeTool(
+                block.name,
+                block.input as Record<string, unknown>,
+                session
+              );
+              session = result.session;
+
+              toolUseBlocks.push({
+                type: "tool_use",
+                id: block.id,
+                name: block.name,
+                input: block.input as Record<string, unknown>,
+              });
+              toolResults.push({
+                type: "tool_result",
+                tool_use_id: block.id,
+                content: JSON.stringify(result.output),
+              });
+            }
+          }
+
+          // If there were tool calls, add them to messages and continue the loop
+          if (toolUseBlocks.length > 0) {
+            currentMessages = [
+              ...currentMessages,
+              { role: "assistant" as const, content: [...toolUseBlocks] },
+              { role: "user" as const, content: toolResults },
+            ];
+            toolRounds++;
+            continue;
+          }
+
+          // No tool calls — we're done
+          break;
+        }
+
+        // Send metadata (session state + recommendation if available)
+        const metadata: Record<string, unknown> = { sessionState: session };
+        if (session.recommendation) {
+          metadata.recommendation = session.recommendation;
+        }
+        if (session.conditionMatches && session.phase === "confirming") {
+          metadata.conditionMatches = session.conditionMatches;
+        }
+        send({ type: "metadata", data: metadata });
+        send({ type: "done" });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Unknown error occurred";
+        send({ type: "error", message });
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson",
+      "Cache-Control": "no-cache",
+      "Transfer-Encoding": "chunked",
+    },
+  });
+}
+
+// ── Tool execution ──────────────────────────────────────────────────
+
+interface ToolResult {
+  session: SessionState;
+  output: Record<string, unknown>;
+}
+
+async function executeTool(
+  name: string,
+  input: Record<string, unknown>,
+  session: SessionState
+): Promise<ToolResult> {
+  switch (name) {
+    case "update_intake":
+      return handleUpdateIntake(input, session);
+    case "match_conditions":
+      return await handleMatchConditions(session);
+    case "select_condition":
+      return handleSelectCondition(input, session);
+    case "submit_triage_answer":
+      return handleSubmitTriageAnswer(input, session);
+    case "generate_recommendation":
+      return await handleGenerateRecommendation(session);
+    default:
+      return { session, output: { error: `Unknown tool: ${name}` } };
+  }
+}
+
+function handleUpdateIntake(
+  input: Record<string, unknown>,
+  session: SessionState
+): ToolResult {
+  const updatedIntake: IntakeFields = { ...session.intake };
+
+  if (input.ageValue !== undefined) updatedIntake.ageValue = input.ageValue as number;
+  if (input.ageUnit !== undefined) updatedIntake.ageUnit = input.ageUnit as IntakeFields["ageUnit"];
+  if (input.symptomDescription !== undefined) updatedIntake.symptomDescription = input.symptomDescription as string;
+  if (input.symptomDuration !== undefined) updatedIntake.symptomDuration = input.symptomDuration as string;
+  if (input.currentMedications !== undefined) updatedIntake.currentMedications = input.currentMedications as string[];
+  if (input.allergies !== undefined) updatedIntake.allergies = input.allergies as string[];
+  if (input.pregnancyStatus !== undefined) updatedIntake.pregnancyStatus = input.pregnancyStatus as IntakeFields["pregnancyStatus"];
+  if (input.breastfeeding !== undefined) updatedIntake.breastfeeding = input.breastfeeding as boolean;
+  if (input.medicalConditions !== undefined) updatedIntake.medicalConditions = input.medicalConditions as string[];
+
+  const newSession: SessionState = {
+    ...session,
+    intake: updatedIntake,
+    phase: isIntakeComplete(updatedIntake) ? "matching" : "collecting_intake",
+  };
+
+  // If we were past matching and intake changed, reset downstream state
+  if (
+    session.phase === "triaging" ||
+    session.phase === "confirming" ||
+    session.phase === "recommendation"
+  ) {
+    newSession.conditionMatches = undefined;
+    newSession.selectedConditionId = undefined;
+    newSession.selectedConditionName = undefined;
+    newSession.triageQuestions = undefined;
+    newSession.triageAnswers = [];
+    newSession.currentTriageIndex = 0;
+    newSession.recommendation = undefined;
+    newSession.phase = isIntakeComplete(updatedIntake) ? "matching" : "collecting_intake";
+  }
+
+  return {
+    session: newSession,
+    output: {
+      success: true,
+      intakeComplete: isIntakeComplete(updatedIntake),
+      updatedFields: Object.keys(input),
+    },
+  };
+}
+
+async function handleMatchConditions(
+  session: SessionState
+): Promise<ToolResult> {
+  if (!isIntakeComplete(session.intake)) {
+    return {
+      session,
+      output: { error: "Intake not complete. Still need information before matching." },
+    };
+  }
+
+  try {
+    const symptomText = session.intake.symptomDescription!;
+    const { matches, aiUsed } = await match(symptomText, false);
+
+    const conditionMatches = matches.map((m) => ({
+      conditionId: m.condition.condition_id,
+      conditionName: m.condition.condition_name,
+      confidence: m.confidence,
+      category: m.condition.category,
+      matchedTerms: m.matchedTerms,
+    }));
+
+    return {
+      session: {
+        ...session,
+        phase: "confirming",
+        conditionMatches,
+      },
+      output: {
+        success: true,
+        aiUsed,
+        matches: conditionMatches,
+        message:
+          conditionMatches.length === 0
+            ? "No conditions matched. The patient should consult a healthcare provider."
+            : `Found ${conditionMatches.length} matching condition(s). Ask the patient which fits best.`,
+      },
+    };
+  } catch (err) {
+    return {
+      session,
+      output: {
+        error: `Matching failed: ${err instanceof Error ? err.message : "unknown error"}`,
+      },
+    };
+  }
+}
+
+function handleSelectCondition(
+  input: Record<string, unknown>,
+  session: SessionState
+): ToolResult {
+  const conditionId = input.conditionId as string;
+  if (!conditionId) {
+    return { session, output: { error: "conditionId is required" } };
+  }
+
+  try {
+    const triage = getTriage(conditionId);
+    const matchedCondition = session.conditionMatches?.find(
+      (c) => c.conditionId === conditionId
+    );
+
+    return {
+      session: {
+        ...session,
+        phase: triage.questions.length > 0 ? "triaging" : "recommendation",
+        selectedConditionId: conditionId,
+        selectedConditionName:
+          matchedCondition?.conditionName ?? triage.conditionName,
+        triageQuestions: triage.questions,
+        triageAnswers: [],
+        currentTriageIndex: 0,
+      },
+      output: {
+        success: true,
+        conditionName: triage.conditionName,
+        totalQuestions: triage.questions.length,
+        firstQuestion:
+          triage.questions.length > 0 ? triage.questions[0].question : null,
+        message:
+          triage.questions.length > 0
+            ? `Condition selected. There are ${triage.questions.length} safety screening question(s). Ask them one at a time, conversationally.`
+            : "Condition selected. No triage questions needed — proceed to generate recommendation.",
+      },
+    };
+  } catch (err) {
+    return {
+      session,
+      output: {
+        error: `Failed to load triage: ${err instanceof Error ? err.message : "unknown"}`,
+      },
+    };
+  }
+}
+
+function handleSubmitTriageAnswer(
+  input: Record<string, unknown>,
+  session: SessionState
+): ToolResult {
+  const questionIndex = input.questionIndex as number;
+  const answer = input.answer as boolean;
+
+  if (!session.triageQuestions || session.triageQuestions.length === 0) {
+    return { session, output: { error: "No triage questions loaded" } };
+  }
+
+  const question = session.triageQuestions.find(
+    (q) => q.index === questionIndex
+  );
+  if (!question) {
+    return {
+      session,
+      output: { error: `Invalid question index: ${questionIndex}` },
+    };
+  }
+
+  const newAnswers = [
+    ...session.triageAnswers,
+    { questionIndex, question: question.question, answer },
+  ];
+  const nextIndex = session.currentTriageIndex + 1;
+  const allAnswered = nextIndex >= session.triageQuestions.length;
+
+  const nextQuestion = allAnswered
+    ? null
+    : session.triageQuestions[nextIndex]?.question;
+
+  return {
+    session: {
+      ...session,
+      triageAnswers: newAnswers,
+      currentTriageIndex: nextIndex,
+      phase: allAnswered ? "recommendation" : "triaging",
+    },
+    output: {
+      success: true,
+      answeredIndex: questionIndex,
+      answer,
+      allAnswered,
+      nextQuestion,
+      message: allAnswered
+        ? "All triage questions answered. Now call generate_recommendation."
+        : `Answer recorded. Ask the next question: "${nextQuestion}"`,
+    },
+  };
+}
+
+async function handleGenerateRecommendation(
+  session: SessionState
+): Promise<ToolResult> {
+  if (!session.selectedConditionId) {
+    return { session, output: { error: "No condition selected" } };
+  }
+  if (!isIntakeComplete(session.intake)) {
+    return { session, output: { error: "Intake not complete" } };
+  }
+
+  try {
+    const intake = buildPatientIntake({
+      ageValue: session.intake.ageValue!,
+      ageUnit: session.intake.ageUnit!,
+      currentMedications: session.intake.currentMedications ?? [],
+      allergies: session.intake.allergies ?? [],
+      pregnancyStatus: session.intake.pregnancyStatus!,
+      breastfeeding: session.intake.breastfeeding ?? false,
+      medicalConditions: session.intake.medicalConditions ?? [],
+      symptomDescription: session.intake.symptomDescription!,
+      symptomDuration: session.intake.symptomDuration,
+    });
+
+    const triageAnswers = session.triageAnswers.map((a) => ({
+      questionIndex: a.questionIndex,
+      question: a.question,
+      answer: a.answer,
+    }));
+
+    const recommendation = await recommend(
+      intake,
+      session.selectedConditionId,
+      triageAnswers
+    );
+
+    const recData = recommendation as unknown as Record<string, unknown>;
+
+    return {
+      session: {
+        ...session,
+        phase: "recommendation",
+        recommendation: recData,
+      },
+      output: {
+        success: true,
+        recommendation: recData,
+        message:
+          "Recommendation generated. Present the results to the patient clearly, including all safety information. Use the recommendation data — do NOT add clinical content from your own knowledge.",
+      },
+    };
+  } catch (err) {
+    return {
+      session,
+      output: {
+        error: `Recommendation failed: ${err instanceof Error ? err.message : "unknown"}`,
+      },
+    };
+  }
+}

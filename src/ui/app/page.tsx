@@ -9,7 +9,7 @@ export default function LandingPage() {
             OTC Decision Engine
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-400">
-            AI-powered over-the-counter medication recommendations with clinical safety checks.
+            Conversational OTC guidance with telehealth-style follow-up and deterministic clinical safety checks.
           </p>
         </div>
 
@@ -31,22 +31,29 @@ export default function LandingPage() {
         </div>
 
         <Link
-          href="/intake"
+          href="/chat"
           className="inline-flex items-center justify-center rounded-xl bg-brand-600 px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-500/25 hover:bg-brand-700 transition-all hover:shadow-xl hover:shadow-brand-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:bg-brand-500 dark:hover:bg-brand-600 dark:shadow-brand-500/10"
         >
-          Start Consultation
+          Start Chat Consultation
         </Link>
 
-        <div className="grid grid-cols-2 gap-4 pt-4 text-left sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 pt-4 text-left sm:grid-cols-3">
           {[
-            { step: "1", label: "Patient Info", desc: "Age, meds, allergies" },
-            { step: "2", label: "Match", desc: "AI symptom matching" },
-            { step: "3", label: "Triage", desc: "Safety screening" },
-            { step: "4", label: "Result", desc: "Safe recommendations" },
+            {
+              label: "Conversational",
+              desc: "Describe symptoms naturally and answer follow-up questions like a telehealth visit.",
+            },
+            {
+              label: "Safety-First",
+              desc: "Deterministic exclusions, overlap detection, and global safety rules run every time.",
+            },
+            {
+              label: "Personalized",
+              desc: "Recommendations adapt to age, allergies, medications, pregnancy, and conditions.",
+            },
           ].map((item) => (
-            <div key={item.step} className="rounded-lg bg-white dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 p-3">
-              <div className="text-xs font-bold text-brand-600 dark:text-brand-400">Step {item.step}</div>
-              <div className="text-sm font-medium text-gray-900 dark:text-gray-100 mt-0.5">{item.label}</div>
+            <div key={item.label} className="rounded-lg bg-white dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 p-4">
+              <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.label}</div>
               <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.desc}</div>
             </div>
           ))}

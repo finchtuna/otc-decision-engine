@@ -77,3 +77,42 @@
   left: 0.5rem;
   top: 0.5rem;
 }
+
+/* Chat UI styles */
+.chat-bg {
+  background-color: #f8f7f4;
+}
+
+:where(.dark, .dark *) .chat-bg {
+  background-color: #111111;
+}
+
+/* Chat bubble slide-in animation */
+.chat-bubble-in {
+  animation: chat-bubble-slide 0.25s ease-out;
+}
+
+@keyframes chat-bubble-slide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Typing indicator bounce */
+.typing-dot {
+  animation: typing-bounce 1.2s ease-in-out infinite;
+}
+
+@keyframes typing-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-4px);
+  }
+}
