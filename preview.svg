@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="350" viewBox="0 0 880 350" role="img" aria-label="OTC Clinical Decision and Safety Engine preview">
+  <rect width="880" height="350" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="20" y="18" width="840" height="314" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="42" y="52" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="18" font-weight="700" fill="#0f172a">OTC Clinical Decision &amp; Safety Engine</text>
+  <text x="380" y="52" font-family="-apple-system,sans-serif" font-size="12.5" fill="#64748b">32 Self-Care Conditions · 10 Deterministic Safety Invariants</text>
+  <line x1="42" y1="68" x2="838" y2="68" stroke="#e2e8f0"/>
+  <!-- Presets -->
+  <rect x="42" y="80" width="225" height="24" rx="12" fill="#0f4c81"/>
+  <text x="154" y="96" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#ffffff">NyQuil + Headache (Big-3 Overlap)</text>
+  <rect x="275" y="80" width="165" height="24" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="357" y="96" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#334155">14 y/o Fever (Reye's Block)</text>
+  <rect x="448" y="80" width="146" height="24" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="521" y="96" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#334155">3 y/o Cold (FDA &lt;4)</text>
+  <rect x="602" y="80" width="190" height="24" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="697" y="96" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#334155">Thunderclap (Red-Flag Refer)</text>
+  <!-- Banner -->
+  <rect x="42" y="116" width="796" height="46" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="56" y="137" font-family="-apple-system,sans-serif" font-size="14" font-weight="700" fill="#065f46">3 Safe OTC Options for Headache (1 blocked for safety)</text>
+  <text x="56" y="154" font-family="-apple-system,sans-serif" font-size="12" fill="#065f46">Patient: Age 32 · Current Meds: NyQuil · Max self-treatment duration: 10 days (3 days for fever)</text>
+  <!-- Blocked Box -->
+  <rect x="42" y="174" width="796" height="62" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="56" y="196" font-family="-apple-system,sans-serif" font-size="13.5" font-weight="700" fill="#991b1b">✗ BLOCKED: Acetaminophen (Tylenol)</text>
+  <text x="56" y="216" font-family="-apple-system,sans-serif" font-size="12.5" fill="#991b1b">Safety Invariant #4 (Big-3 Overlap): Current med NyQuil already contains acetaminophen — risk of accidental liver toxicity.</text>
+  <!-- Safe Box -->
+  <rect x="42" y="248" width="796" height="68" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="56" y="270" font-family="-apple-system,sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">✓ Recommended: Ibuprofen (Advil, Motrin) · Naproxen (Aleve)</text>
+  <text x="56" y="289" font-family="-apple-system,sans-serif" font-size="12" fill="#334155">Adult: 200–400 mg every 4–6 hours (max 1,200 mg/day OTC) · Always shown: Non-drug measures &amp; When to See a Doctor.</text>
+  <text x="56" y="306" font-family="-apple-system,sans-serif" font-size="11.5" fill="#64748b">All 10 Safety Invariants verified automatically via node tests/verify_invariants.js</text>
+</svg>
