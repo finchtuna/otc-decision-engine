@@ -1,0 +1,28 @@
+[
+  {
+    "label": "Adult taking NyQuil with Headache (Big-3 Overlap)",
+    "conditionId": "1.1",
+    "age": 32,
+    "currentMeds": [
+      "NyQuil"
+    ]
+  },
+  {
+    "label": "14 y/o with Fever (Aspirin / Reye Syndrome Block)",
+    "conditionId": "1.2",
+    "age": 14
+  },
+  {
+    "label": "3 y/o with Common Cold (FDA <4 Block)",
+    "conditionId": "2.1",
+    "age": 3
+  },
+  {
+    "label": "45 y/o with Sudden Thunderclap Headache (Red-Flag Exclusion)",
+    "conditionId": "1.1",
+    "age": 45,
+    "exclusions": [
+      "Sudden onset thunderclap headache"
+    ]
+  }
+]

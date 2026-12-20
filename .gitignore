@@ -1,13 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
 node_modules/
-dist/
 .env
 .env.local
-*.log
-.DS_Store
-.vercel
-deploy_vercel.py
-test-results/
-tsconfig.tsbuildinfo
-
-.env*.local
-.next/

@@ -1,0 +1,305 @@
+[
+  {
+    "scenario": "Adult taking NyQuil with Headache (Big-3 Overlap)",
+    "result": {
+      "decision": "RECOMMEND_WITH_SAFETY",
+      "conditionName": "Headache",
+      "category": "Pain & Fever",
+      "recommended": [
+        {
+          "name": "Ibuprofen",
+          "brands": [
+            "Advil",
+            "Motrin"
+          ],
+          "adultDose": "200-400 mg every 4-6 hours",
+          "maxDaily": "1200 mg (OTC)",
+          "pediatricDose": "5-10 mg/kg every 6-8 hours (liquid suspension available)",
+          "strengths": [
+            "Anti-inflammatory + analgesic",
+            "Preferred for pain with inflammation"
+          ],
+          "risks": [
+            "GI bleeding",
+            "Kidney impairment",
+            "Cardiovascular risk with prolonged use"
+          ],
+          "cautions": []
+        },
+        {
+          "name": "Naproxen Sodium",
+          "brands": [
+            "Aleve"
+          ],
+          "adultDose": "220 mg every 8-12 hours; may take 440 mg first dose",
+          "maxDaily": "660 mg (OTC)",
+          "pediatricDose": "NOT approved OTC for children <12 years",
+          "strengths": [
+            "Longer duration — fewer doses needed"
+          ],
+          "risks": [
+            "Same as ibuprofen"
+          ],
+          "cautions": []
+        },
+        {
+          "name": "Aspirin",
+          "brands": [
+            "Bayer",
+            "Bufferin",
+            "Ecotrin"
+          ],
+          "adultDose": "325-650 mg every 4 hours or 500 mg every 6 hours",
+          "maxDaily": "4000 mg",
+          "pediatricDose": "DO NOT USE in children/teens <18 years",
+          "strengths": [
+            "Dual antiplatelet + analgesic effect"
+          ],
+          "risks": [
+            "Reye's syndrome in children/teens",
+            "GI bleeding",
+            "Aspirin-sensitive asthma"
+          ],
+          "cautions": []
+        }
+      ],
+      "filtered": [
+        {
+          "name": "Acetaminophen",
+          "brands": [
+            "Tylenol"
+          ],
+          "reasons": [
+            "Blocked (Big-3 Overlap #4): Current med already contains acetaminophen (nyquil, nyquil (contains acetaminophen)) — liver toxicity risk."
+          ]
+        }
+      ],
+      "warnings": [
+        "Reverse Big-3 Overlap: Multiple current meds contain acetaminophen (nyquil, nyquil (contains acetaminophen)). Risk of liver toxicity.",
+        "Reverse Big-3 Overlap: Multiple current meds contain sedating antihistamines (nyquil, nyquil (contains diphenhydramine))."
+      ],
+      "nonDrugMeasures": [
+        "Rest in a quiet, dark room",
+        "Cold compress on forehead",
+        "Adequate hydration",
+        "Stress management/relaxation techniques",
+        "Regular sleep schedule",
+        "Identify and avoid triggers"
+      ],
+      "maxSelfTreatmentDuration": "10 days",
+      "whenToSeeDoctor": [
+        "Pain not relieved after maximum recommended dose",
+        "Headache pattern changes",
+        "New symptoms develop (fever, stiff neck, vision changes)",
+        "Using OTC pain meds more than 2-3 times per week (risk of medication overuse headache)"
+      ]
+    }
+  },
+  {
+    "scenario": "14 y/o with Fever (Aspirin / Reye Syndrome Block)",
+    "result": {
+      "decision": "RECOMMEND_WITH_SAFETY",
+      "conditionName": "Fever",
+      "category": "Pain & Fever",
+      "recommended": [
+        {
+          "name": "Acetaminophen",
+          "brands": [
+            "Tylenol",
+            "Tylenol Children's/Infants'"
+          ],
+          "adultDose": "325-1000 mg every 4-6 hours; MAX 3000-3250 mg/day",
+          "maxDaily": "",
+          "pediatricDose": "10-15 mg/kg every 4-6 hours; max 5 doses/day",
+          "strengths": [],
+          "risks": [],
+          "cautions": []
+        },
+        {
+          "name": "Ibuprofen",
+          "brands": [
+            "Advil",
+            "Motrin",
+            "Children's Advil/Motrin"
+          ],
+          "adultDose": "200-400 mg every 4-6 hours; MAX 1200 mg/day",
+          "maxDaily": "",
+          "pediatricDose": "5-10 mg/kg every 6-8 hours",
+          "strengths": [],
+          "risks": [],
+          "cautions": []
+        }
+      ],
+      "filtered": [
+        {
+          "name": "Aspirin",
+          "brands": [],
+          "reasons": [
+            "Blocked (Safety Invariant #5): Aspirin/salicylates must NEVER be used under age 18 due to Reye's syndrome risk."
+          ]
+        }
+      ],
+      "warnings": [],
+      "nonDrugMeasures": [
+        "Light clothing and blankets",
+        "Adequate fluid intake (critical — fever increases fluid loss)",
+        "Tepid (not cold) sponge baths",
+        "Cool, comfortable room temperature",
+        "Do NOT use ice baths or rubbing alcohol baths"
+      ],
+      "maxSelfTreatmentDuration": "3 days adults, 24 hours children <2 years",
+      "whenToSeeDoctor": [
+        "Fever not responding to antipyretics",
+        "Fever returning immediately after medication wears off for >3 days",
+        "New symptoms develop",
+        "Patient appears lethargic or confused",
+        "Signs of dehydration (decreased urination, dry mouth, no tears)"
+      ]
+    }
+  },
+  {
+    "scenario": "3 y/o with Common Cold (FDA <4 Block)",
+    "result": {
+      "decision": "REFER_ALL_FILTERED",
+      "conditionName": "Common Cold",
+      "category": "Cold, Cough & Allergy",
+      "recommended": [],
+      "filtered": [
+        {
+          "name": "Pseudoephedrine (oral decongestant)",
+          "brands": [
+            "Sudafed (original)",
+            "Behind pharmacy counter"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Phenylephrine (oral decongestant)",
+          "brands": [
+            "Sudafed PE"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Oxymetazoline (nasal spray decongestant)",
+          "brands": [
+            "Afrin",
+            "Zicam Nasal Spray"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Diphenhydramine (1st-generation antihistamine)",
+          "brands": [
+            "Benadryl"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Chlorpheniramine (1st-generation antihistamine)",
+          "brands": [
+            "Chlor-Trimeton"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Guaifenesin (expectorant)",
+          "brands": [
+            "Mucinex",
+            "Robitussin Chest Congestion"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Dextromethorphan (cough suppressant)",
+          "brands": [
+            "Delsym",
+            "Robitussin DM"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Zinc (lozenges/syrup)",
+          "brands": [],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        },
+        {
+          "name": "Saline nasal spray/rinse",
+          "brands": [
+            "Ocean Nasal Spray",
+            "NeilMed Sinus Rinse",
+            "Neti Pot"
+          ],
+          "reasons": [
+            "Blocked (Safety Invariant #6): FDA advises NO OTC cough & cold medications for children under 4 years."
+          ]
+        }
+      ],
+      "warnings": [
+        "All OTC ingredients were filtered for safety (Safety Invariant #9). Follow non-drug measures below and consult a pharmacist or physician."
+      ],
+      "nonDrugMeasures": [
+        "Rest and adequate sleep",
+        "Increased fluid intake (water, broth, warm liquids)",
+        "Honey for cough (age >1 year) — shown to be as effective as dextromethorphan",
+        "Humidifier or steam inhalation",
+        "Saline gargle for sore throat",
+        "Nasal saline irrigation"
+      ],
+      "maxSelfTreatmentDuration": "7-10 days. Colds typically resolve within 7-10 days.",
+      "whenToSeeDoctor": [
+        "Symptoms not improving after 10 days",
+        "Symptoms worsening after initial improvement",
+        "Fever >101.3°F lasting >3 days",
+        "New ear pain or significant facial pain",
+        "Difficulty breathing"
+      ]
+    }
+  },
+  {
+    "scenario": "45 y/o with Sudden Thunderclap Headache (Red-Flag Exclusion)",
+    "result": {
+      "decision": "REFER_RED_FLAG",
+      "conditionName": "Headache",
+      "triggeredExclusions": [
+        "Sudden onset thunderclap headache"
+      ],
+      "recommended": [],
+      "filtered": [],
+      "warnings": [
+        "Self-treatment exclusion triggered — refer to a healthcare provider immediately (Safety Invariant #3)."
+      ],
+      "nonDrugMeasures": [
+        "Rest in a quiet, dark room",
+        "Cold compress on forehead",
+        "Adequate hydration",
+        "Stress management/relaxation techniques",
+        "Regular sleep schedule",
+        "Identify and avoid triggers"
+      ],
+      "maxSelfTreatmentDuration": "10 days",
+      "whenToSeeDoctor": [
+        "Pain not relieved after maximum recommended dose",
+        "Headache pattern changes",
+        "New symptoms develop (fever, stiff neck, vision changes)",
+        "Using OTC pain meds more than 2-3 times per week (risk of medication overuse headache)"
+      ]
+    }
+  }
+]

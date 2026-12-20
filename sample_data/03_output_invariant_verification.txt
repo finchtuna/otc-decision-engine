@@ -1,0 +1,10 @@
+=== Verifying 10 OTC Clinical Safety Invariants ===
+  [PASS] Invariant #1 — Incomplete intake (missing age) returns no recommendation
+  [PASS] Invariant #2 & #10 — All 32 conditions grounded in DB with duration + when-to-see-doctor
+  [PASS] Invariant #3 — Red-flag exclusion triggers REFER_RED_FLAG with 0 products
+  [PASS] Invariant #4 — Big-3 overlap blocks Acetaminophen when patient takes NyQuil
+  [PASS] Invariant #5 — Aspirin unconditionally blocked under age 18 (Reye's syndrome)
+  [PASS] Invariant #6 — All OTC Common Cold ingredients blocked under age 4 -> REFER_ALL_FILTERED
+  [PASS] Invariant #7 — Oral phenylephrine carries FDA INEFFECTIVE advisory warning
+  [PASS] Invariant #8 — Diphenhydramine carries AGS Beers Criteria warning for age >=65
+  [PASS] Invariant #9 — Pregnant + Liver Disease filters all Headache OTCs -> REFER_ALL_FILTERED + non-drug

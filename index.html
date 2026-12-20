@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTC Clinical Decision &amp; Safety Engine — 10 Safety Invariants</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="header-left">
+        <span class="title">OTC Clinical Decision &amp; Safety Engine</span>
+        <span class="meta">32 Self-Care Conditions · 10 Deterministic Safety Invariants · Zero Hallucination</span>
+      </div>
+      <button type="button" class="btn" id="printBtn">Print Guidance</button>
+    </header>
+
+    <section class="preset-bar" aria-label="Quick clinical test scenarios">
+      <span class="preset-label">Try a Safety Scenario:</span>
+      <div class="pills" id="presetPills"></div>
+    </section>
+
+    <section class="intake-card" aria-label="Clinical intake">
+      <div class="intake-grid">
+        <div class="field">
+          <label for="condSelect">1. Symptom / Condition (32)</label>
+          <select id="condSelect"></select>
+        </div>
+        <div class="field">
+          <label for="ageInput">2. Patient Age (Years) *</label>
+          <input type="number" id="ageInput" min="0" max="120" value="32" />
+        </div>
+        <div class="field">
+          <label for="medsInput">3. Current Meds (comma-separated)</label>
+          <input type="text" id="medsInput" placeholder="e.g., NyQuil, Warfarin, Ibuprofen" />
+        </div>
+        <div class="field">
+          <label for="allergyInput">4. Drug Allergies</label>
+          <input type="text" id="allergyInput" placeholder="e.g., Aspirin, NSAID" />
+        </div>
+      </div>
+
+      <div class="checks-row">
+        <label class="chk"><input type="checkbox" id="pregChk" /> Pregnant</label>
+        <label class="chk"><input type="checkbox" class="cond-chk" value="Hypertension" /> Hypertension</label>
+        <label class="chk"><input type="checkbox" class="cond-chk" value="Kidney disease" /> CKD / Kidney Disease</label>
+        <label class="chk"><input type="checkbox" class="cond-chk" value="Liver disease" /> Liver Disease</label>
+        <label class="chk"><input type="checkbox" class="cond-chk" value="GI ulcer" /> GI Ulcer / Bleed</label>
+      </div>
+
+      <details class="excl-details" id="exclDetails">
+        <summary>Red-Flag Exclusions for Self-Treatment (check any present → immediate referral)</summary>
+        <div class="excl-list" id="exclList"></div>
+      </details>
+    </section>
+
+    <main id="outputRoot"></main>
+
+    <footer class="footer">
+      All dosing, contraindications, and referral triggers come deterministically from <code>data/otc_clinical_database.json</code> (32 self-care conditions) enforcing all <a href="docs/safety-invariants.md">10 Safety Invariants</a>. Educational clinical prototype only — not a substitute for pharmacist or physician care.
+    </footer>
+  </div>
+
+  <script src="data/otc_bundle.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
